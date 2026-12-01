@@ -127,6 +127,14 @@ line and the account of it in the `docs/` file, dated, in the voice those have.
   - A dial's tile is its own picture (the same day, "2"; `DIAL_G`): what the slider changes, over a small track whose
     knob stands at the value, the value above in gold and the name alone beneath. A new dial needs a picture there.
     A sheet and a dial do not stand together, and the crumb goes while a sheet is up (the phone pass, "1").
+  - The foot is draw's as it is now (1 Dec 2026, Tom: "do the same for 3d. also the footer background should be transparent";
+    THE FOOT, AS DRAW'S IS NOW in the styles, THE TILES SAY THEIR NAMES and THE FOOT IS SHOWN AND HIDDEN in the script): the foot
+    has no shade behind it; a tile has no word on its face (`.nm` and a dial's `.dval` stay in the tile, not shown) and says its
+    name, and a dial's value, in one popup over it (`#tileName`, `window.__tileName()`); `#footBtn`, pinned in the upper left as
+    the menu's button is in the upper right, toggles `body.foot-off` (the foot and a sheet above it; gold while away; remembered;
+    a press on a button of the bar brings the foot back; `window.__foot`), and the bar starts after it; and a ring uses the whole
+    strip (THE RING USES THE WHOLE STRIP in `makeRing`: the horizon moved out until the item farthest round stands at the
+    strip's end, items drawn down to `RING_GONE`, 0.06). A new tile needs no caption, only a name for its popup.
   - No words stand over the picture (17 Nov 2026: "remove text readouts such as 'drag to look' around"; NO WORDS OVER THE
     PICTURE): `.hint`, `.navhint` (walking, placing) and `.crumb` are written but not shown. A new hint is a button's
     name or a tile, not a line of text on the picture.
