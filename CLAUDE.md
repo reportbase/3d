@@ -134,7 +134,7 @@ line and the account of it in the `docs/` file, dated, in the voice those have.
     the menu's button is in the upper right, toggles `body.foot-off` (the foot and a sheet above it; gold while away; remembered;
     a press on a button of the bar brings the foot back; `window.__foot`), and the bar starts after it; and a ring uses the whole
     strip (THE RING USES THE WHOLE STRIP in `makeRing`: the horizon moved out until the item farthest round stands at the
-    strip's end, items drawn down to `RING_GONE`, 0.06). A new tile needs no caption, only a name for its popup.
+    strip's end, items drawn down to `RING_GONE`, 0.06). A new tile needs no caption, only a name for its popup. A press beside the buttons is the picture's (the same day, A PRESS BESIDE THE BUTTONS IS THE PICTURE'S: a ring takes no pointer events, its `.ri` items do; a drag begun on an item still turns it).
   - No words stand over the picture (17 Nov 2026: "remove text readouts such as 'drag to look' around"; NO WORDS OVER THE
     PICTURE): `.hint`, `.navhint` (walking, placing) and `.crumb` are written but not shown. A new hint is a button's
     name or a tile, not a line of text on the picture.
