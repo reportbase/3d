@@ -1475,6 +1475,24 @@ try {
     await pg.setViewportSize({ width: 390, height: 760 }); await pg.click('#menuBtn'); await pg.click('#vObject'); await pg.waitForFunction(() => __ui.foot === 'parts' && !__ui.rings.bar.flat);
     s = await st(); const b = s.bar.split(','); if (!(+b[0] < +b[1]) || s.view !== '390,760') throw new Error('a phone: ' + JSON.stringify(s));
     await tap('#bHist'); if ((await st()).foot !== 'hist') throw new Error('the history button'); await tap('.tool[data-tool="hollow"]'); if ((await st()).foot !== 'tool') throw new Error('a button round the back of the bar');
+    // THE FOOT, AS DRAW'S IS NOW (1 Dec 2026, Tom: "do the same for 3d. also the footer background should be transparent"): the
+    // ring goes out to both ends of the strip, the foot has no shade, a tile has no word on its face and says its name in the
+    // popup, and the button in the upper left puts the foot away and brings it back
+    const f = await pg.evaluate(() => { const ts = [...document.querySelectorAll('#tstrip .ptile')].filter(t => !t.classList.contains('ring-off')).map(t => t.getBoundingClientRect()), t = document.querySelector('#tstrip .ptile:not(.ring-off) .nm'),
+      n = t.getBoundingClientRect(), fb = document.getElementById('footBtn').getBoundingClientRect(), cs = getComputedStyle(document.getElementById('foot'));
+      return { left: Math.min(...ts.map(r => r.left)) / innerWidth, right: Math.max(...ts.map(r => r.right)) / innerWidth, bg: cs.backgroundImage + ' ' + cs.backgroundColor, word: [n.width, n.height, t.textContent.length > 0], btn: [fb.left < 20, fb.top < 30] }; });
+    if (!(f.left < 0.09 && f.right > 0.91)) throw new Error("the foot's ring stops short of the strip's ends: " + JSON.stringify(f));
+    if (!/^none rgba\(0, 0, 0, 0\)$/.test(f.bg)) throw new Error('the foot has a shade: ' + f.bg);
+    if (f.word[0] > 1.5 || f.word[1] > 1.5 || !f.word[2]) throw new Error('a tile still shows its word on its face: ' + JSON.stringify(f.word));
+    if (!f.btn[0] || !f.btn[1]) throw new Error("the foot's button is not in the upper left");
+    await pg.hover('#tstrip .ptile:not(.ring-off):not(:disabled)');
+    const said = await pg.evaluate(() => window.__tileName()); if (!said) throw new Error('a tile pointed at says no name');
+    await pg.mouse.move(680, 300);
+    const foot = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('foot')).display !== 'none', document.getElementById('footBtn').getAttribute('aria-expanded')].join());
+    await pg.click('#footBtn'); let ft = await foot(); if (ft !== 'true,false,false') throw new Error('a press did not put the foot away: ' + ft);
+    await tap('.tool[data-tool="sculpt"]'); ft = await foot(); if (ft !== 'false,true,true') throw new Error("a press on a bar's button did not bring the foot back: " + ft);
+    await pg.click('#footBtn'); await pg.click('#footBtn'); ft = await foot(); if (ft !== 'false,true,true') throw new Error('a second press did not bring the foot back: ' + ft);
+    await pg.evaluate(() => { try { localStorage.removeItem('tangent3d.footOffV1'); } catch (_) {} });
     if (errs.length) throw new Error('page errors: ' + errs.join(' | '));
     await pg.close();
   });
