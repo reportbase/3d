@@ -226,6 +226,12 @@
   body .crumb{top:64px;bottom:auto} body .hint{bottom:106px}
   body .foot{position:fixed;left:0;right:0;bottom:0;height:96px;z-index:30;padding:0;border:none;background:linear-gradient(transparent,rgba(8,8,10,.82));pointer-events:none}
   body .foot>*{pointer-events:auto}
+  /* A PRESS BESIDE THE BUTTONS IS THE PICTURE'S (1 Dec 2026, Tom: "the mouse events are not being passed to the main canvas if
+     not interacting with the buttons", of draw, then "do the same for 3d and games"): the bar and the strips have no plates and
+     the picture runs under them, but each was still a box the window's width that took every press, drag and wheel between its
+     buttons. A ring takes nothing itself now; its buttons and tiles do, and a drag begun on one still turns it. */
+  body .bar.ring,body .foot>.ring{pointer-events:none}
+  body .ring>.ri{pointer-events:auto}
   body .panel{display:contents}
   body .panel .sec{position:fixed;z-index:35;left:50%;bottom:104px;transform:translateX(-50%);width:min(330px,calc(100vw - 20px));max-height:calc(100vh - 180px);
     overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px #000a}
