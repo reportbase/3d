@@ -6125,7 +6125,10 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   const hush=()=>{ for(const b of document.querySelectorAll('.say')) b.classList.remove('say'); };
   $('bar').addEventListener('pointerover',e=>{ const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
   $('bar').addEventListener('pointerleave',hush); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
-  window.addEventListener('pointerup',()=>setTimeout(hush,600)); $('bar').addEventListener('scroll',hush); }
+  let HT=0; window.addEventListener('pointerup',()=>{ clearTimeout(HT); HT=setTimeout(hush,600); }); $('bar').addEventListener('scroll',hush);
+  // the ring turning: the name of the button at its focus, following it, gone 0.9 s after it rests (as draw's)
+  $('bar').addEventListener('ring-focus',e=>{ clearTimeout(HT); hush(); say(e.detail.item); });
+  $('bar').addEventListener('ring-rest',()=>{ clearTimeout(HT); HT=setTimeout(hush,900); }); }
 // THE TILES SAY THEIR NAMES (1 Dec 2026, with THE FOOT, AS DRAW'S IS NOW in the styles): a tile of the foot has no word on its
 // face, so its name is said in a popup over it while the mouse is on it or a finger is held on it (and a moment after it
 // lifts, so a tap shows it): the tile's name, and a dial's value after it in gold. One element on the page, placed from the
@@ -6140,6 +6143,8 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   foot.addEventListener('pointerleave',()=>hush());
   foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest('.ptile'); if(t) say(t); },true);
   window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') hush(900); });
+  foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches('.ptile')) say(t); });   // a ring of tiles turning says the tile at its focus
+  foot.addEventListener('ring-rest',()=>hush(900));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
 // THE FOOT IS SHOWN AND HIDDEN (the same day; draw's #bFoot): the button in the upper left puts the foot away (its strip, the
 // dial standing on it, a sheet above it) and brings it back as it was; gold while it is away; remembered; and a press on one
@@ -6203,8 +6208,14 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
       if(sc<RING_GONE){ place(b,mid+x,RING_GONE); b.classList.add('ring-off'); return; }
       place(b,mid+x,sc); b.classList.remove('ring-off'); b.style.zIndex=String(40+Math.round(sc*60)); }); }
   const stop=()=>{ if(raf){ cancelAnimationFrame(raf); raf=0; } vel=0; };
-  const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; return; }
-    const step=()=>{ f+=vel; layout(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; return; } raf=requestAnimationFrame(step); };
+  // THE NAME FOLLOWS THE FOCUS (6 Dec 2026, Tom: "do the same for 3d", of the games page's "the tooltip should follow the
+  // current icen, like draw.html does"): while a ring turns (a drag, the glide after it, the wheel) it says which item stands
+  // at its focus, and when it comes to rest; the bar and the foot, which own the popups, say that item's name and let it go.
+  let restT=0;
+  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
+  const rest=ms=>{ clearTimeout(restT); const go=()=>strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); if(ms) restT=setTimeout(go,ms); else go(); };
+  const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
+    const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
   strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+(geo?geo.H*sAt(e.clientX):0),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
   window.addEventListener('pointermove',e=>{ if(!spin || e.pointerId!==spin.id) return;
@@ -6213,13 +6224,13 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
     if(!spin.active){ if(Math.abs(dx)<4) return; if(!geo){ spin=null; return; } spin.active=true; try{ strip.setPointerCapture(spin.id); }catch(_){} strip.classList.add('grabbing'); }
     if(geo){ f=spin.i0-geo.H*sAt(e.clientX); let dv=f-spin.a; dv-=Math.round(dv/geo.n)*geo.n;
       const now=performance.now(), inst=(dv/Math.max(1,now-spin.t))*16; spin.v=spin.v*0.4+inst*0.6; spin.t=now; spin.a=f; spin.moved=now; }
-    layout(); e.preventDefault(); });
+    layout(); announce(); e.preventDefault(); });
   const endSpin=(e,stale)=>{ if(!spin || (e && e.pointerId!==spin.id)) return; const was=spin.active, at=spin, fresh=spin.moved && (performance.now()-spin.moved)<RING_THROW_MS, v=(stale===true && !fresh)?0:spin.v;
     if(was){ try{ strip.releasePointerCapture(spin.id); }catch(_){} } spin=null; if(was) glide(v); strip.classList.remove('grabbing'); if(!was){ if(at.bare && e && stale!==true) passTapBelow(strip,at.x,at.y); return; }   // never travelled: it was a click, and beside the items the picture's
     const kill=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; strip.addEventListener('click',kill,{capture:true,once:true}); setTimeout(()=>strip.removeEventListener('click',kill,true),0); };
   window.addEventListener('pointerup',endSpin); window.addEventListener('pointercancel',e=>endSpin(e,true)); window.addEventListener('blur',()=>endSpin(null,true));
   strip.addEventListener('wheel',e=>{ const u={0:1,1:16,2:100}[e.deltaMode]||1, dx=e.deltaX*u, dy=e.deltaY*u, px=(Math.abs(dx)>Math.abs(dy)?dx:dy)*WHEEL_SPIN_GAIN; if(!px || !geo) return;
-    e.preventDefault(); stop(); f+=px/itemExtent(); layout(); },{passive:false});
+    e.preventDefault(); stop(); f+=px/itemExtent(); layout(); announce(); rest(250); },{passive:false});
   const refresh=()=>{ forget(); layout(); };
   window.addEventListener('resize',refresh); requestAnimationFrame(refresh); window.addEventListener('load',()=>requestAnimationFrame(refresh));
   if(typeof ResizeObserver==='function'){ let last=-1; new ResizeObserver(()=>{ const w=strip.clientWidth; if(w && w!==last){ last=w; refresh(); } }).observe(strip); }
