@@ -6120,7 +6120,8 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   for(const id in G){ const b=$(id); if(!b) continue; const word=id==='undo'?'undo':id==='redo'?'redo':(b.textContent.trim()||id); b.classList.add('chip');
     b.innerHTML='<svg viewBox="0 0 24 24">'+G[id]+'</svg><span class="nm">'+word+'</span>'; }
   // the name under a button: placed from the button's own box (the bar pans, so it is not laid out inside it)
-  const say=b=>{ const r=b.getBoundingClientRect(), n=b.querySelector('.nm'); if(!n) return; n.style.setProperty('--nx',(r.left+r.width/2)+'px'); n.style.setProperty('--ny',(r.bottom+5)+'px'); b.classList.add('say'); };
+  const say=b=>{ const r=b.getBoundingClientRect(), n=b.querySelector('.nm'); if(!n) return; n.style.setProperty('--nx',(r.left+r.width/2)+'px'); n.style.setProperty('--ny',(r.top+r.height/2+(b.offsetHeight||r.height)/2+5)+'px');   // off the button's full-size box, so the name stands at one height round the ring (6 Dec 2026: "the tool tip for the header and footer buttons should have a consistent y position")
+     b.classList.add('say'); };
   const hush=()=>{ for(const b of document.querySelectorAll('.say')) b.classList.remove('say'); };
   $('bar').addEventListener('pointerover',e=>{ const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
   $('bar').addEventListener('pointerleave',hush); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
@@ -6132,7 +6133,7 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
 { const tip=document.createElement('div'); tip.id='tileName'; tip.setAttribute('aria-hidden','true'); document.body.appendChild(tip); let T=0;
   const say=t=>{ clearTimeout(T); const n=t.querySelector('.nm'), v=t.querySelector('.dval'), name=(t.dataset.name||(n&&n.textContent)||t.title||'').trim(); if(!name){ tip.classList.remove('on'); return; }
     tip.textContent=name; if(v && v.textContent.trim()){ const b=document.createElement('b'); b.textContent=v.textContent.trim(); tip.appendChild(b); }
-    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; tip.style.top=Math.max(4,r.top-h-6)+'px'; tip.classList.add('on'); };
+    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; tip.style.top=Math.max(4,r.top+r.height/2-(t.offsetHeight||r.height)/2-h-6)+'px';   /* the tile's full-size box, as the bar's names */ tip.classList.add('on'); };
   const hush=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
   const foot=$('foot');
   foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.ptile'); if(t) say(t); else hush(); });
