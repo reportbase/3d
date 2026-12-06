@@ -1487,6 +1487,10 @@ try {
     await pg.hover('#tstrip .ptile:not(.ring-off):not(:disabled)');
     const said = await pg.evaluate(() => window.__tileName()); if (!said) throw new Error('a tile pointed at says no name');
     await pg.mouse.move(680, 300);
+    // a click on the empty picture puts the foot away and the next brings it back (6 Dec 2026)
+    { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('foot')).display !== 'none'].join());
+      await pg.mouse.click(8, 300); let ft = await fo(); if (ft !== 'true,false') throw new Error('a click on the empty picture did not put the foot away: ' + ft);
+      await pg.mouse.click(8, 300); ft = await fo(); if (ft !== 'false,true') throw new Error('a second click did not bring the foot back: ' + ft); }
     if (await pg.evaluate(() => !!document.getElementById('footBtn'))) throw new Error("the foot's button is back (6 Dec 2026: removed)");
     if (errs.length) throw new Error('page errors: ' + errs.join(' | '));
     await pg.close();
