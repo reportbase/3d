@@ -232,6 +232,12 @@
      buttons. A ring takes nothing itself now; its buttons and tiles do, and a drag begun on one still turns it. */
   body .bar.ring,body .foot>.ring{pointer-events:none}
   body .ring>.ri{pointer-events:auto}
+/* A DRAG BESIDE THE BUTTONS TURNS THE BAR (6 Dec 2026, Tom: "paning the header and footer should work when a button is not
+   hit. currently, the pan event is going to main view."; draw.html, the same heading): a ring that turns (`.turns`, set by
+   makeRing while its items do not fit side by side) takes the press on its own ground, so a drag begun between its items
+   turns it; a press there that never travels is handed to what lies beneath (passTapBelow), so a tap beside the buttons is
+   still the picture's. A ring lying as a row has nothing to turn and still takes nothing. */
+body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   body .panel{display:contents}
   body .panel .sec{position:fixed;z-index:35;left:50%;bottom:104px;transform:translateX(-50%);width:min(330px,calc(100vw - 20px));max-height:calc(100vh - 180px);
     overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:14px;box-shadow:0 14px 40px #000a}
@@ -436,7 +442,7 @@
       </div>
     </div>
     <label class="adv"><input type="checkbox" id="advanced"> advanced</label>
-    <button id="footBtn" title="hide the bottom toolbar" aria-label="Bottom toolbar" aria-expanded="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 14.5h17"/><path d="M7.5 17h.01M12 17h.01M16.5 17h.01"/></svg></button>
+    <button id="footBtn" title="hide the bottom toolbar" aria-label="Bottom toolbar" aria-expanded="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg></button>
     <button id="menuBtn" title="menu: object or scene, file, examples, describe"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
     <!-- No accept filter on these two (Oct 7): a phone's picker knows nothing of .3da or .tvf3d,
          so it greyed the files out and none could be chosen. The contents decide instead. -->
@@ -6164,6 +6170,10 @@ $('tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-tool="${t}"><svg vi
 const RING_LINE={ x:s=>s/(1+(s<0?-s:s)), s:x=>x/(1-(x<0?-x:x)) };
 const RING_GONE=0.06;   // an item is drawn down to this share of its size (it was 0.15, and the ring stopped a third short of each end)
 const RING_THROW_MS=140, RING_FRICTION=0.88, RING_V_MAX=1.2, RING_V_MIN=0.004, WHEEL_SPIN_GAIN=0.3, RING_GAP_MIN=4;
+// a press on a turning ring's own ground that never travelled: handed to what lies beneath it (A DRAG BESIDE THE BUTTONS TURNS THE BAR)
+function passTapBelow(strip,x,y){ const was=strip.style.pointerEvents; strip.style.pointerEvents='none'; const el=document.elementFromPoint(x,y); strip.style.pointerEvents=was;
+  if(!el || strip.contains(el)) return; const o={bubbles:true,cancelable:true,view:window,clientX:x,clientY:y,button:0,pointerId:1,pointerType:'mouse',isPrimary:true};
+  for(const [t,P,b] of [['pointerdown',PointerEvent,1],['mousedown',MouseEvent,1],['pointerup',PointerEvent,0],['mouseup',MouseEvent,0],['click',MouseEvent,0]]){ try{ el.dispatchEvent(new P(t,Object.assign({buttons:b},o))); }catch(_){} } }
 function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip.classList.add('ring');
   let f=0, raf=0, _item=0, vel=0, spin=null, geo=null;
   const items=()=>[...strip.querySelectorAll(sel)].filter(live);
@@ -6171,7 +6181,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   const forget=()=>{ _item=0; };
   const sAt=px=>{ if(!geo) return 0; let x=(px-geo.left-geo.mid)/geo.half; x=x>0.995?0.995:x<-0.995?-0.995:x; return RING_LINE.s(x); };
   const place=(b,x,sc)=>{ b.style.left=x+'px'; b.style.transform=sc<0.999?'translate(-50%,-50%) scale('+sc+')':''; };
-  function layout(){ const btns=items(), n=btns.length; geo=null; if(!n) return; const W=strip.clientWidth; if(!W) return; const ITEM=itemExtent(), chipW=Math.max(8,ITEM-GAP);
+  function layout(){ const btns=items(), n=btns.length; geo=null; strip.classList.remove('turns'); if(!n) return; const W=strip.clientWidth; if(!W) return; const ITEM=itemExtent(), chipW=Math.max(8,ITEM-GAP);
     for(const b of btns) b.classList.add('ri');
     const ws=btns.map(b=>(b.classList.contains('ring-off')?0:b.offsetWidth)||chipW), sum=ws.reduce((a,w)=>a+w,0);
     if(sum+(n-1)*RING_GAP_MIN<=W-2*RING_GAP_MIN){ f=0; const g=Math.max(RING_GAP_MIN,Math.min(GAP,(W-sum)/(n+1))); let x=(W-sum-(n-1)*g)/2;   // they fit: a centred row
@@ -6187,7 +6197,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
     const m=n/2, E=mid-6-0.2*chipW;
     if(E>ITEM*1.05 && ITEM*m>E*1.02){ H=Math.max(0.25,m*(E-ITEM)/(ITEM*m-E)); half=E*(H+m)/m; }
     const X=d=>RING_LINE.x(d/H)*half;
-    geo={ left:strip.getBoundingClientRect().left, mid, half, H, n };
+    geo={ left:strip.getBoundingClientRect().left, mid, half, H, n }; strip.classList.add('turns');
     btns.forEach((b,k)=>{ let d=k-f; d-=Math.round(d/n)*n; const x=X(d), room=Math.min(X(d+1)-x,x-X(d-1)), sc=Math.min(1,room/(chipW+4));
       if(sc<RING_GONE){ place(b,mid+x,RING_GONE); b.classList.add('ring-off'); return; }
       place(b,mid+x,sc); b.classList.remove('ring-off'); b.style.zIndex=String(40+Math.round(sc*60)); }); }
@@ -6195,7 +6205,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; return; }
     const step=()=>{ f+=vel; layout(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
-  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,i0:f+(geo?geo.H*sAt(e.clientX):0),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
+  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+(geo?geo.H*sAt(e.clientX):0),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
   window.addEventListener('pointermove',e=>{ if(!spin || e.pointerId!==spin.id) return;
     if(e.buttons!==0) spin.sawButtons=true; else if(spin.sawButtons){ endSpin(e,true); return; }
     const dx=e.clientX-spin.x;
@@ -6203,8 +6213,8 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
     if(geo){ f=spin.i0-geo.H*sAt(e.clientX); let dv=f-spin.a; dv-=Math.round(dv/geo.n)*geo.n;
       const now=performance.now(), inst=(dv/Math.max(1,now-spin.t))*16; spin.v=spin.v*0.4+inst*0.6; spin.t=now; spin.a=f; spin.moved=now; }
     layout(); e.preventDefault(); });
-  const endSpin=(e,stale)=>{ if(!spin || (e && e.pointerId!==spin.id)) return; const was=spin.active, fresh=spin.moved && (performance.now()-spin.moved)<RING_THROW_MS, v=(stale===true && !fresh)?0:spin.v;
-    if(was){ try{ strip.releasePointerCapture(spin.id); }catch(_){} } spin=null; if(was) glide(v); strip.classList.remove('grabbing'); if(!was) return;   // never travelled: it was a click
+  const endSpin=(e,stale)=>{ if(!spin || (e && e.pointerId!==spin.id)) return; const was=spin.active, at=spin, fresh=spin.moved && (performance.now()-spin.moved)<RING_THROW_MS, v=(stale===true && !fresh)?0:spin.v;
+    if(was){ try{ strip.releasePointerCapture(spin.id); }catch(_){} } spin=null; if(was) glide(v); strip.classList.remove('grabbing'); if(!was){ if(at.bare && e && stale!==true) passTapBelow(strip,at.x,at.y); return; }   // never travelled: it was a click, and beside the items the picture's
     const kill=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; strip.addEventListener('click',kill,{capture:true,once:true}); setTimeout(()=>strip.removeEventListener('click',kill,true),0); };
   window.addEventListener('pointerup',endSpin); window.addEventListener('pointercancel',e=>endSpin(e,true)); window.addEventListener('blur',()=>endSpin(null,true));
   strip.addEventListener('wheel',e=>{ const u={0:1,1:16,2:100}[e.deltaMode]||1, dx=e.deltaX*u, dy=e.deltaY*u, px=(Math.abs(dx)>Math.abs(dy)?dx:dy)*WHEEL_SPIN_GAIN; if(!px || !geo) return;
