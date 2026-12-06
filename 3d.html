@@ -307,6 +307,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   #tileName{position:fixed;z-index:60;pointer-events:none;padding:3px 8px;border-radius:6px;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--chip-line);box-shadow:var(--chip-shadow);
     font:12px system-ui,sans-serif;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .12s}
   #tileName.on{opacity:1} #tileName b{font-weight:400;color:var(--gold);margin-left:6px}
+  body.foot-off .foot,body.foot-off .panel .sec,body.foot-off #tileName{display:none!important}
   body .foot .ptile.pic{padding:0;overflow:hidden} body .foot .ptile.pic img{width:100%;height:100%;object-fit:cover;border-radius:0} body .foot .ptile.pic .nm{display:none}
   .ptile .tpick{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
   .foot .hist img{height:64px;width:96px;border-radius:12px;border:1px solid var(--chip-line);opacity:1}
@@ -5715,8 +5716,15 @@ addEventListener('pointerup',e=>{
   const moved=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y); downAt=null;
   if(moved>4 || gizmo.dragging || sceneOn) return;
   const pool=S.editing ? S.parts.filter(p=>p.id===S.editing) : S.parts, h=hitAt(e,pool);
-  if(h) select_(h.object.userData.id); else if(!S.editing){ S.sel=null; refreshAll(); }
+  if(h) select_(h.object.userData.id); else{ if(!S.editing){ S.sel=null; refreshAll(); } footAway(); }
 });
+// A CLICK ON THE EMPTY PICTURE PUTS THE FOOT AWAY, AND THE NEXT BRINGS IT BACK (6 Dec 2026, Tom: "clicking the main view off
+// any object, should toggle the shapes footer bar", after the button in the upper left that did it was removed the same
+// day). A press that never travelled and met no part: the foot (its strip, a dial standing on it, a sheet above it) goes,
+// and comes back as it was on the next such click or on a press of one of the bar's buttons, whose values it holds. Not
+// remembered: the page opens with its foot. window.__foot (set, off) is for the checks.
+function footAway(off){ off=off===undefined?!document.body.classList.contains('foot-off'):!!off; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
+window.__foot={ set:footAway, get off(){ return document.body.classList.contains('foot-off'); } };
 renderer.domElement.addEventListener('dblclick',e=>{ const h=hitAt(e,S.parts); if(h) setEditing(h.object.userData.id); });
 let sculptBrush='pull', paintColor='#c8402e';
 brushMode='pull'; brushR=0.18; brushS=0.02;
@@ -6136,6 +6144,7 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches('.ptile')) say(t); });   // a ring of tiles turning says the tile at its focus
   foot.addEventListener('ring-rest',()=>hush(900));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
+$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('.tool,.chip')) footAway(false); },true);
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
 // "remove the upper left button to toggle the footer." The foot is always there now, and what was remembered is forgotten.)
 try{ localStorage.removeItem('tangent3d.footOffV1'); }catch(_){}
