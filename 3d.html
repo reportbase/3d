@@ -6132,7 +6132,11 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
 // lifts, so a tap shows it): the tile's name, and a dial's value after it in gold. One element on the page, placed from the
 // tile's own box, since a ring's items are moved by a transform and a fixed child would be placed from the tile.
 { const tip=document.createElement('div'); tip.id='tileName'; tip.setAttribute('aria-hidden','true'); document.body.appendChild(tip); let T=0;
-  const say=t=>{ clearTimeout(T); const n=t.querySelector('.nm'), v=t.querySelector('.dval'), name=(t.dataset.name||(n&&n.textContent)||t.title||'').trim(); if(!name){ tip.classList.remove('on'); return; }
+  // (6 Dec 2026, Tom: "do the same for 3d", of draw's "the shapes footer bar should use the standard tool tips for shape name":
+  // a tile's title is taken off it when it is first pointed at and kept as data-tip, so the browser's own tip does not come
+  // a second later and say the name again under the popup.)
+  const say=t=>{ clearTimeout(T); if(t.title){ t.dataset.tip=t.title; t.removeAttribute('title'); }
+    const n=t.querySelector('.nm'), v=t.querySelector('.dval'), name=(t.dataset.name||(n&&n.textContent)||t.dataset.tip||'').trim(); if(!name){ tip.classList.remove('on'); return; }
     tip.textContent=name; if(v && v.textContent.trim()){ const b=document.createElement('b'); b.textContent=v.textContent.trim(); tip.appendChild(b); }
     const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; tip.style.top=Math.max(4,r.top+r.height/2-(t.offsetHeight||r.height)/2-h-6)+'px';   /* the tile's full-size box, as the bar's names */ tip.classList.add('on'); };
   const hush=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
