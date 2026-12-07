@@ -272,6 +272,10 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
     transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;-webkit-tap-highlight-color:transparent}
   body .foot .ptile:hover{background:var(--chip-bg-hover);border-color:var(--chip-line-hover);box-shadow:var(--chip-shadow-hover)}
   body .foot .ptile:active:not(:disabled){box-shadow:var(--chip-shadow-down)}
+  /* A DISABLED TILE IS STILL SEEN (7 Dec 2026, Tom: "do the same for 3d", of draw's "disabled buttons in the footer are not
+     visible."): the whole tile was faded to 0.35 on a foot with no shade behind it. The chip keeps its fill and edge, as a
+     disabled button of the bar does, and only what is drawn on it is dimmed. */
+  body .foot .ptile:disabled{opacity:1;box-shadow:none;border-color:rgba(255,255,255,.16)} body .foot .ptile:disabled>*{opacity:.45}
   body .foot .ptile svg{width:34px;height:34px;stroke-width:1.5}
   body .foot .ptile img{width:44px;height:44px}
   body .foot .ptile .sw{width:38px;height:38px;border-radius:50%;border:1px solid var(--chip-line);box-shadow:none}
