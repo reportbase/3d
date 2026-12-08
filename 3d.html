@@ -6173,7 +6173,8 @@ $('tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-tool="${t}"><svg vi
 // which elements are its items (sel), the air between them (GAP), and a culled item is hidden by a class, since this
 // page's own rules show and hide by !important. An item's size is written before it is shown, and a hidden one is not
 // shown to be measured (draw's fix of the same day: a size the browser applies is one an item grows or shrinks from).
-const RING_LINE={ x:s=>s/(1+(s<0?-s:s)), s:x=>x/(1-(x<0?-x:x)) };
+// (RING_LINE, the line chart above, is gone since 8 Dec 2026, Tom: "Replace the remaining toolbars that are not cauchy": nothing laid on it
+//  after 7 Dec; every ring is on the Cauchy below.)
 const RING_GONE=0.06;   // an item is drawn down to this share of its size (it was 0.15, and the ring stopped a third short of each end)
 // THE CAUCHY IS THE STAGE (7 Dec 2026, Tom: "Switch to use cauchy in the toolbars in all applications, create an array of
 // buttons.      The array of buttons is the physics."): where the ring turns, the line chart above is superseded (it took the
