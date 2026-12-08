@@ -229,9 +229,11 @@
   /* A PRESS BESIDE THE BUTTONS IS THE PICTURE'S (1 Dec 2026, Tom: "the mouse events are not being passed to the main canvas if
      not interacting with the buttons", of draw, then "do the same for 3d and games"): the bar and the strips have no plates and
      the picture runs under them, but each was still a box the window's width that took every press, drag and wheel between its
-     buttons. A ring takes nothing itself now; its buttons and tiles do, and a drag begun on one still turns it. */
+     buttons. A ring takes nothing itself now; its buttons and tiles do, and a drag begun on one still turns it. Its items at
+     any depth (8 Dec 2026): the bar's tools stand in nav#tools inside the ring, and `.ring>.ri` left them taking nothing,
+     so no tool of the bar could be pressed. */
   body .bar.ring,body .foot>.ring{pointer-events:none}
-  body .ring>.ri{pointer-events:auto}
+  body .ring .ri{pointer-events:auto}
 /* A DRAG BESIDE THE BUTTONS TURNS THE BAR (6 Dec 2026, Tom: "paning the header and footer should work when a button is not
    hit. currently, the pan event is going to main view."; draw.html, the same heading): a ring that turns (`.turns`, set by
    makeRing while its items do not fit side by side) takes the press on its own ground, so a drag begun between its items
