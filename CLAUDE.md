@@ -94,6 +94,12 @@ line and the account of it in the `docs/` file, dated, in the voice those have.
     each saying its name under it when pointed at; the menu's button (`#menuBtn`, pinned at the right) holds what is
     not a tool of the picture: object or scene, file, examples, describe, advanced (`#menuPop`). A new button on the
     bar needs a glyph in THE BAR'S GLYPHS.
+  - The rings turn on the Cauchy (7 Dec 2026, Tom: "Switch to use cauchy in the toolbars in all applications, create an array
+    of buttons.      The array of buttons is the physics."; THE CAUCHY IS THE STAGE at `RING_CAUCHY` in `3d.html`): where a
+    ring turns, item k stands at the turn (k − f)·π/n, laid by its slope x = P·s at full size, the slopes by tangent addition
+    from one tan(π/n) a layout and a drag read back by one arctangent; an item past the strip's ends is off (`ring-off`) until
+    turned to. The 27 Nov line chart (DRAW'S RING, AS IT IS NOW) and its shrinking items describe 27 Nov to 7 Dec; the row when
+    the items fit stands. A ring holds its items as an array (`buttons`): the play on the Cauchy's stage.
   - The foot is draw's strip, a ring of tiles, and it holds the values of the bar's button that is lit (`setFoot`,
     `footShow`, `FOOT_BTN`; `drawToolStrip` draws them): the parts (`#pstrip`, with add, duplicate, delete), a tool's
     values, the outline's, the section's kinds, the placement's, the history's pictures (`#hist`), and in a scene its

@@ -6175,6 +6175,25 @@ $('tools').innerHTML=TOOLS.map(t=>`<button class="tool" data-tool="${t}"><svg vi
 // shown to be measured (draw's fix of the same day: a size the browser applies is one an item grows or shrinks from).
 const RING_LINE={ x:s=>s/(1+(s<0?-s:s)), s:x=>x/(1-(x<0?-x:x)) };
 const RING_GONE=0.06;   // an item is drawn down to this share of its size (it was 0.15, and the ring stopped a third short of each end)
+// THE CAUCHY IS THE STAGE (7 Dec 2026, Tom: "Switch to use cauchy in the toolbars in all applications, create an array of
+// buttons.      The array of buttons is the physics."): where the ring turns, the line chart above is superseded (it took the
+// Cauchy's place on 27 Nov, wander's R1266, and that was wrong). The n items share one turn, item k at the turn (k − f)·π/n
+// from the focus, and each is laid by its slope s, x = P·s: the even turn read on a line is the Cauchy, 1/(1 + s²). One
+// tangent a layout, t = tan(π/n), and the focus's own u = tan((k₀ − f)·π/n); out from the focus by tangent addition,
+// s' = (s + t)/(1 − s·t) one way and (s − t)/(1 + s·t) the other, stopping at the horizon (the denominator at or below 0); an
+// item the steps do not reach is round the back (null). chips(s, n) reads a slope back to items from the focus, one
+// arctangent, for the drag. P puts the focus's neighbours a pitch apart; an item past the strip's ends is off, reached by
+// turning; nothing is shrunk. The row when the items fit stands as told. The stage is the Cauchy; the array of buttons
+// (makeRing's `buttons`) is the play, what stands on it.
+const RING_CAUCHY={
+  slopes(n,f){ const S=new Array(n).fill(null); if(!n) return S;
+    const t=Math.tan(Math.PI/n), k0=Math.round(f), u=Math.tan((k0-f)*Math.PI/n), at=k=>((k%n)+n)%n;
+    S[at(k0)]=u; let s=u;
+    for(let j=1;j<=n/2;j++){ const den=1-s*t; if(den<=0) break; s=(s+t)/den; if(S[at(k0+j)]===null) S[at(k0+j)]=s; }
+    s=u;
+    for(let j=1;j<=n/2;j++){ const den=1+s*t; if(den<=0) break; s=(s-t)/den; if(S[at(k0-j)]===null) S[at(k0-j)]=s; }
+    return S; },
+  chips(s,n){ return Math.atan(s)*n/Math.PI; } };
 const RING_THROW_MS=140, RING_FRICTION=0.88, RING_V_MAX=1.2, RING_V_MIN=0.004, WHEEL_SPIN_GAIN=0.3, RING_GAP_MIN=4;
 // a press on a turning ring's own ground that never travelled: handed to what lies beneath it (A DRAG BESIDE THE BUTTONS TURNS THE BAR)
 function passTapBelow(strip,x,y){ const was=strip.style.pointerEvents; strip.style.pointerEvents='none'; const el=document.elementFromPoint(x,y); strip.style.pointerEvents=was;
@@ -6182,31 +6201,26 @@ function passTapBelow(strip,x,y){ const was=strip.style.pointerEvents; strip.sty
   for(const [t,P,b] of [['pointerdown',PointerEvent,1],['mousedown',MouseEvent,1],['pointerup',PointerEvent,0],['mouseup',MouseEvent,0],['click',MouseEvent,0]]){ try{ el.dispatchEvent(new P(t,Object.assign({buttons:b},o))); }catch(_){} } }
 function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip.classList.add('ring');
   let f=0, raf=0, _item=0, vel=0, spin=null, geo=null;
+  let chips=[];   // the array of buttons as the last layout found them: the play laid on the Cauchy's stage (RING_CAUCHY)
   const items=()=>[...strip.querySelectorAll(sel)].filter(live);
   const itemExtent=()=>{ if(_item) return _item; let w=0; for(const b of items()) if(b.offsetWidth>w) w=b.offsetWidth; return w?(_item=w+GAP):32+GAP; };
   const forget=()=>{ _item=0; };
-  const sAt=px=>{ if(!geo) return 0; let x=(px-geo.left-geo.mid)/geo.half; x=x>0.995?0.995:x<-0.995?-0.995:x; return RING_LINE.s(x); };
+  const dAt=px=>geo?RING_CAUCHY.chips((px-geo.left-geo.mid)/geo.P,geo.n):0;   // items from the focus at a pixel: its slope's turn, read back
   const place=(b,x,sc)=>{ b.style.left=x+'px'; b.style.transform=sc<0.999?'translate(-50%,-50%) scale('+sc+')':''; };
-  function layout(){ const btns=items(), n=btns.length; geo=null; strip.classList.remove('turns'); if(!n) return; const W=strip.clientWidth; if(!W) return; const ITEM=itemExtent(), chipW=Math.max(8,ITEM-GAP);
+  function layout(){ const btns=chips=items(), n=btns.length; geo=null; strip.classList.remove('turns'); if(!n) return; const W=strip.clientWidth; if(!W) return; const ITEM=itemExtent(), chipW=Math.max(8,ITEM-GAP);
     for(const b of btns) b.classList.add('ri');
     const ws=btns.map(b=>(b.classList.contains('ring-off')?0:b.offsetWidth)||chipW), sum=ws.reduce((a,w)=>a+w,0);
     if(sum+(n-1)*RING_GAP_MIN<=W-2*RING_GAP_MIN){ f=0; const g=Math.max(RING_GAP_MIN,Math.min(GAP,(W-sum)/(n+1))); let x=(W-sum-(n-1)*g)/2;   // they fit: a centred row
       btns.forEach((b,i)=>{ place(b,x+ws[i]/2,1); b.classList.remove('ring-off'); b.style.zIndex='100'; x+=ws[i]+g; }); return; }
     f%=n; if(f<0) f+=n;
-    const mid=W/2; let half=Math.max(ITEM,mid-chipW/2), H=Math.max(1,half/ITEM-1);   // the focus's neighbours a pitch apart
-    // THE RING USES THE WHOLE STRIP (1 Dec 2026, Tom: "do the same for 3d", of draw's "The footer should use the full width, it
-    // is being clipped"; draw.html, the same heading). With the horizon at the strip's ends the item farthest round stood only
-    // (n/2)/(H + n/2) of the way out and the items went out at 0.15 of their size before that, so a third of the strip stood
-    // empty at each end. The same line from the same vantage, the horizon moved out past the ends until the far side of the
-    // ring lands on them: E is where the farthest item stands, and H is solved so it does with the focus's neighbours still a
-    // pitch apart (E(H + m)/(m(H + 1)) = ITEM, m = n/2). A strip too narrow for that keeps the old reading.
-    const m=n/2, E=mid-6-0.2*chipW;
-    if(E>ITEM*1.05 && ITEM*m>E*1.02){ H=Math.max(0.25,m*(E-ITEM)/(ITEM*m-E)); half=E*(H+m)/m; }
-    const X=d=>RING_LINE.x(d/H)*half;
-    geo={ left:strip.getBoundingClientRect().left, mid, half, H, n }; strip.classList.add('turns');
-    btns.forEach((b,k)=>{ let d=k-f; d-=Math.round(d/n)*n; const x=X(d), room=Math.min(X(d+1)-x,x-X(d-1)), sc=Math.min(1,room/(chipW+4));
-      if(sc<RING_GONE){ place(b,mid+x,RING_GONE); b.classList.add('ring-off'); return; }
-      place(b,mid+x,sc); b.classList.remove('ring-off'); b.style.zIndex=String(40+Math.round(sc*60)); }); }
+    // (1 Dec 2026's THE RING USES THE WHOLE STRIP solved the line chart's H so its farthest item stood at the strip's ends; on
+    // the Cauchy the window is what P and the strip give: THE CAUCHY IS THE STAGE, above)
+    const mid=W/2, P=ITEM/Math.tan(Math.PI/n), edge=mid-chipW/2-2;
+    geo={ left:strip.getBoundingClientRect().left, mid, P, n }; strip.classList.add('turns');
+    const S=RING_CAUCHY.slopes(n,f);
+    btns.forEach((b,k)=>{ const x=S[k]===null?Infinity:P*S[k];
+      if(!(x>=-edge && x<=edge)){ place(b,mid+(x>0?edge:-edge),1); b.classList.add('ring-off'); return; }
+      place(b,mid+x,1); b.classList.remove('ring-off'); b.style.zIndex='100'; }); }
   const stop=()=>{ if(raf){ cancelAnimationFrame(raf); raf=0; } vel=0; };
   // THE NAME FOLLOWS THE FOCUS (6 Dec 2026, Tom: "do the same for 3d", of the games page's "the tooltip should follow the
   // current icen, like draw.html does"): while a ring turns (a drag, the glide after it, the wheel) it says which item stands
@@ -6217,12 +6231,12 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
-  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+(geo?geo.H*sAt(e.clientX):0),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
+  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+dAt(e.clientX),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
   window.addEventListener('pointermove',e=>{ if(!spin || e.pointerId!==spin.id) return;
     if(e.buttons!==0) spin.sawButtons=true; else if(spin.sawButtons){ endSpin(e,true); return; }
     const dx=e.clientX-spin.x;
     if(!spin.active){ if(Math.abs(dx)<4) return; if(!geo){ spin=null; return; } spin.active=true; try{ strip.setPointerCapture(spin.id); }catch(_){} strip.classList.add('grabbing'); }
-    if(geo){ f=spin.i0-geo.H*sAt(e.clientX); let dv=f-spin.a; dv-=Math.round(dv/geo.n)*geo.n;
+    if(geo){ f=spin.i0-dAt(e.clientX); let dv=f-spin.a; dv-=Math.round(dv/geo.n)*geo.n;
       const now=performance.now(), inst=(dv/Math.max(1,now-spin.t))*16; spin.v=spin.v*0.4+inst*0.6; spin.t=now; spin.a=f; spin.moved=now; }
     layout(); announce(); e.preventDefault(); });
   const endSpin=(e,stale)=>{ if(!spin || (e && e.pointerId!==spin.id)) return; const was=spin.active, at=spin, fresh=spin.moved && (performance.now()-spin.moved)<RING_THROW_MS, v=(stale===true && !fresh)?0:spin.v;
@@ -6239,6 +6253,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   return { layout, refresh, focus(i){ if(!items().length) return; stop(); f=i; layout(); },
     show(el){ const i=items().indexOf(el); if(i>=0) this.focus(i); },
     get angle(){ return f; }, get flat(){ return !geo; },
+    get buttons(){ return chips.slice(); },   // the array of buttons the ring lays out, in order: the physics; the Cauchy is the stage
     get shown(){ return items().filter(b=>!b.classList.contains('ring-off')).length; }, get count(){ return items().length; } }; }
 // THE FOOT IS THE TOOL'S VALUES (15 Nov 2026; draw's rule, "keep the options in the header and the footer is just for
 // the values of that option"): a button of the bar turns the foot to its values, a tile each; pressed again while lit
