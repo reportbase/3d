@@ -12,7 +12,9 @@ jobs:
     # pinned to 24.04 for a day. package.json's playwright is 1.63.0 since, which has one. If a new runner image
     # does it again, raise that version rather than pin the runner.
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 30 minutes, not 15 (22 Dec 2026, Tom: "yes"): a run takes about 11, but some of GitHub's machines take 1.5 to 1.8
+    # times as long over every step, and three runs were cancelled at the limit with nothing failing.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
