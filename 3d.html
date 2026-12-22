@@ -327,8 +327,9 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
      view should be on top on the second toolbar row.   however, keep the default symbols bottom toolbar on the bottom"). What a
      button of the bar opens (a tool's values, the outline, the section, the placement, the history) stands right under the
      bar, beside the button that opened it, with its dial and its sheet below it. What the picture is made of keeps the foot:
-     the parts, a scene's own tiles and the library of objects; the parts (a scene's tiles) are shown there while a tool is
-     open too. body.strip-top is setFoot's (stripIsTop). --bar-h is where the bar ends. The foot put away (body.foot-off) takes
+     the parts, or a scene's own tiles, shown there while a tool is open too. The library of objects kept the foot for an
+     afternoon and is under the bar since (the same day, Tom, of draw's: "the shapes toolbar should go on top", then "yes" to the same
+     here): it is a button's tiles like the rest, and an object added is seen to arrive among the parts. body.strip-top is setFoot's (stripIsTop). --bar-h is where the bar ends. The foot put away (body.foot-off) takes
      a tool's row with it (the same day, Tom: "clicking the background should also toggle the 2nd toolbar on top, with the bottom toolbar"). */
   body{--bar-h:56px}
   @media (pointer:coarse),(max-width:700px){ body{--bar-h:68px} }
@@ -398,7 +399,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
       <label class="scene-only" id="wanderC" title="the signals' speed: how fast what happens reaches you">signals <input id="wanderCIn" type="range" min="0" max="1000"> <span id="wanderCVal"></span></label>
       <button id="wire" class="obj-only" title="show the wireframe of the part you are shaping">wire</button>
       <span class="bsep"></span>
-      <button id="bLib" class="obj-only" title="the library: objects shared with games and wander, along the foot; press one to add it">library</button>
+      <button id="bLib" class="obj-only" title="the library: objects shared with games and wander, under the bar; press one to add it">library</button>
       <button id="bHist" title="the history's pictures, under the bar: press one to go back to it">history</button>
       <button id="undo" title="undo (Ctrl+Z)">&#8630;</button>
       <button id="redo" title="redo (Ctrl+Shift+Z)">&#8631;</button>
@@ -6294,7 +6295,7 @@ function toggleSheet(id){ const x=$(id), was=x.classList.contains('open'); close
   if(!was && dialId){ dialId=null; drawToolStrip(); } }      // a sheet and a dial do not stand together: the sheet has the room
 // one button of the bar is lit, the one whose values the foot holds (the checks' old header lights the tool in hand, as it did)
 function litTools(){ for(const b of document.querySelectorAll('.tool')) b.classList.toggle('on',b.dataset.tool===S.tool && footShow==='tool'); }
-const stripIsTop=m=>m!=='parts' && m!=='scene' && m!=='lib';   // whose tiles stand under the bar (A TOOL'S VALUES ARE THE TOP'S SECOND ROW)
+const stripIsTop=m=>m!=='parts' && m!=='scene';   // whose tiles stand under the bar (A TOOL'S VALUES ARE THE TOP'S SECOND ROW)
 function setFoot(m){ footShow=m; dialId=null; closeSheets(); litTools(); $('foot').dataset.show=m==='parts'||m==='hist'?m:'tool'; document.body.classList.toggle('strip-top',stripIsTop(m));
   for(const k in FOOT_BTN) $(FOOT_BTN[k]).classList.toggle('on',m===k);
   drawToolStrip(); for(const r of [RINGS.tstrip,RINGS.hist]) if(r) r.focus(0);
@@ -6461,7 +6462,7 @@ function drawToolStrip(){ const el=$('tstrip'); if(!el) return; el.innerHTML='';
   // THE LIBRARY, IN THE FOOT (17 Nov 2026, Tom: "i want to use 3d repos assets in the games repos", "wander uses 3d assets to",
   // then "could we browse the 3d objects in global footer in the 3d editor?"). Games and wander each kept a folder of .tvf3d
   // files of their own, and the studio that writes the format could not see either. assets/ beside this page is the one
-  // shelf: every object in it is listed in assets/index.json (tools/library.mjs writes that and the pictures), the foot shows
+  // shelf: every object in it is listed in assets/index.json (tools/library.mjs writes that and the pictures), the strip shows
   // a tile each, and a tile adds the object to what is being made, as "add parts from .tvf3d" does, so one press of undo
   // takes it away again. The other pages are served from the same site, so they can read the same folder.
   if(footShow==='lib'){ if(!LIB.list){ if(!LIB.asked){ LIB.asked=true; fetch('assets/index.json').then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
