@@ -1466,6 +1466,7 @@ try {
     const lt = await pg.evaluate(() => [document.querySelectorAll('#tstrip [data-t^="lib:"]').length, [...document.querySelectorAll('#tstrip [data-t^="lib:"] img')].every(i => i.complete && i.naturalWidth > 0)].join());
     if (lt !== listed.length + ',true') throw new Error('the library tiles: ' + lt + ' of ' + listed.length);
     await tap('#tstrip [data-t="lib:windmill"]'); await pg.waitForFunction(n => __studio.S.parts.length === n + 11, nb, { timeout: 15000 });
+    if ((await st()).foot !== 'lib') throw new Error('the library closed after a pick; it should stay for the next');
     await tap('#undo'); if (await pg.evaluate(() => __studio.S.parts.length) !== nb) throw new Error('undo did not take the library object away');
     await tap('#bLib'); if ((await st()).foot !== 'parts') throw new Error('the library button pressed again');
     await pg.click('#menuBtn'); s = await st(); if (!s.menu || !s.file) throw new Error('the menu: ' + JSON.stringify(s));
@@ -1493,7 +1494,7 @@ try {
       await pg.mouse.click(8, 300); let ft = await fo(); if (ft !== 'true,false') throw new Error('a click on the empty picture did not put the foot away: ' + ft);
       await pg.mouse.click(8, 300); ft = await fo(); if (ft !== 'false,true') throw new Error('a second click did not bring the foot back: ' + ft); }
     // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
-    // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as do the library and a scene's tiles
+    // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as a scene's tiles do; the library stands under the bar too (Tom, of draw's: "the shapes toolbar should go on top")
     await pg.setViewportSize({ width: 1360, height: 820 });
     const where = () => pg.evaluate(() => { const R = q => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return r.height ? [r.top, r.bottom] : null; }, H = innerHeight,
       at = r => !r ? 'none' : r[0] > H / 2 ? 'foot' : 'top', bar = R('#bar');
@@ -1520,7 +1521,7 @@ try {
     await pg.mouse.click(8, 300); await tap('.tool[data-tool="sculpt"]'); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('a tool with the rows away: ' + JSON.stringify(w));
     await tap('#bParts');
     await tap('#bHist'); w = await where(); if (says(w) !== 'foot,none,top') throw new Error('the history: ' + JSON.stringify(w));
-    await tap('#bLib'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error('the library: ' + JSON.stringify(w));
+    await tap('#bLib'); w = await where(); if (says(w) !== 'foot,top,none' || w.t[0] < w.bar || w.t[0] > w.bar + 12) throw new Error('the library: ' + JSON.stringify(w));
     await pg.click('#menuBtn'); await pg.click('#vScene'); await pg.waitForFunction(() => __ui.foot === 'scene'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error("a scene's tiles: " + JSON.stringify(w));
     await tap('#bHist'); w = await where(); if (says(w) !== 'none,foot,top') throw new Error("the history in a scene: " + JSON.stringify(w));
     if (await pg.evaluate(() => !!document.getElementById('footBtn'))) throw new Error("the foot's button is back (6 Dec 2026: removed)");
