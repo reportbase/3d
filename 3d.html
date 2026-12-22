@@ -313,7 +313,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   #tileName{position:fixed;z-index:60;pointer-events:none;padding:3px 8px;border-radius:6px;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--chip-line);box-shadow:var(--chip-shadow);
     font:12px system-ui,sans-serif;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .12s}
   #tileName.on{opacity:1} #tileName b{font-weight:400;color:var(--gold);margin-left:6px}
-  body.foot-off .foot,body.foot-off .panel .sec,body.foot-off #tileName{display:none!important}
+  body.foot-off:not(.strip-top) .foot,body.foot-off:not(.strip-top) .panel .sec,body.foot-off:not(.strip-top) #tileName{display:none!important}
   body .foot .ptile.pic{padding:0;overflow:hidden} body .foot .ptile.pic img{width:100%;height:100%;object-fit:cover;border-radius:0} body .foot .ptile.pic .nm{display:none}
   .ptile .tpick{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
   .foot .hist img{height:64px;width:96px;border-radius:12px;border:1px solid var(--chip-line);opacity:1}
@@ -323,6 +323,21 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
     body .bar{height:60px;right:72px} body #menuBtn{top:12px}
     body .top{height:72px} body .crumb{top:78px}
   }
+  /* A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d", of draw's "bottom toolbar in the main
+     view should be on top on the second toolbar row.   however, keep the default symbols bottom toolbar on the bottom"). What a
+     button of the bar opens (a tool's values, the outline, the section, the placement, the history) stands right under the
+     bar, beside the button that opened it, with its dial and its sheet below it. What the picture is made of keeps the foot:
+     the parts, a scene's own tiles and the library of objects; the parts (a scene's tiles) are shown there while a tool is
+     open too. body.strip-top is setFoot's (stripIsTop). --bar-h is where the bar ends. The foot put away (body.foot-off) is
+     the parts, not a tool's row. */
+  body{--bar-h:56px}
+  @media (pointer:coarse),(max-width:700px){ body{--bar-h:68px} }
+  body.strip-top .foot[data-show="tool"] #tstrip,body.strip-top .foot #hist{position:fixed;left:0;right:0;top:var(--bar-h);height:88px}
+  body.strip-top #pstrip,body.strip-top.scene-mode .foot[data-show="hist"] #tstrip{display:block}
+  body.strip-top.foot-off #pstrip,body.strip-top.scene-mode.foot-off #tstrip{display:none!important}
+  body.strip-top #fdial{position:fixed;top:calc(var(--bar-h) + 92px);bottom:auto;margin:0}
+  body.strip-top .toast{top:calc(var(--bar-h) + 92px)}
+  body.strip-top .panel .sec{top:calc(var(--bar-h) + 92px);bottom:auto;max-height:calc(100vh - var(--bar-h) - 92px - 112px)}
   .gtitle{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
   .brushes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
   .brushes button{padding:5px 2px;font-size:11px}
@@ -385,7 +400,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
       <button id="wire" class="obj-only" title="show the wireframe of the part you are shaping">wire</button>
       <span class="bsep"></span>
       <button id="bLib" class="obj-only" title="the library: objects shared with games and wander, along the foot; press one to add it">library</button>
-      <button id="bHist" title="the history's pictures, along the foot: press one to go back to it">history</button>
+      <button id="bHist" title="the history's pictures, under the bar: press one to go back to it">history</button>
       <button id="undo" title="undo (Ctrl+Z)">&#8630;</button>
       <button id="redo" title="redo (Ctrl+Shift+Z)">&#8631;</button>
     </div>
@@ -510,7 +525,8 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
     <div class="sec adv-only" id="advPanel" style="flex-direction:column"></div>
   </aside>
 
-  <!-- THE FOOT IS THE PARTS: a tile a part (tap to select, twice to shape it), a tile to add one, and the
+  <!-- (A tool's tiles, #tstrip, and the history stand under the bar: A TOOL'S VALUES ARE THE TOP'S SECOND ROW.)
+       THE FOOT IS THE PARTS: a tile a part (tap to select, twice to shape it), a tile to add one, and the
        history's pictures at the right. Drawn by drawParts beside the list in the left panel. -->
   <footer class="foot" id="foot" data-show="parts"><div id="fdial" hidden></div><div class="pstrip obj-only" id="pstrip"></div><div class="pstrip" id="tstrip"></div><div class="hist" id="hist"></div></footer>
 </div>
@@ -5726,8 +5742,9 @@ addEventListener('pointerup',e=>{
 });
 // A CLICK ON THE EMPTY PICTURE PUTS THE FOOT AWAY, AND THE NEXT BRINGS IT BACK (6 Dec 2026, Tom: "clicking the main view off
 // any object, should toggle the shapes footer bar", after the button in the upper left that did it was removed the same
-// day). A press that never travelled and met no part: the foot (its strip, a dial standing on it, a sheet above it) goes,
-// and comes back as it was on the next such click or on a press of one of the bar's buttons, whose values it holds. Not
+// day). A press that never travelled and met no part: the foot (its strip, a sheet above it) goes, and comes back as it was
+// on the next such click or on a press of a button whose tiles it holds (Parts, Scene, Library; a tool's row under the bar is
+// not the foot, and stays: 22 Dec 2026). Not
 // remembered: the page opens with its foot. window.__foot (set, off) is for the checks.
 function footAway(off){ off=off===undefined?!document.body.classList.contains('foot-off'):!!off; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
 window.__foot={ set:footAway, get off(){ return document.body.classList.contains('foot-off'); } };
@@ -6144,7 +6161,7 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   const say=t=>{ clearTimeout(T); if(t.title){ t.dataset.tip=t.title; t.removeAttribute('title'); }
     const n=t.querySelector('.nm'), v=t.querySelector('.dval'), name=(t.dataset.name||(n&&n.textContent)||t.dataset.tip||'').trim(); if(!name){ tip.classList.remove('on'); return; }
     tip.textContent=name; if(v && v.textContent.trim()){ const b=document.createElement('b'); b.textContent=v.textContent.trim(); tip.appendChild(b); }
-    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; tip.style.top=Math.max(4,r.top+r.height/2-(t.offsetHeight||r.height)/2-h-6)+'px';   /* the tile's full-size box, as the bar's names */ tip.classList.add('on'); };
+    const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; const cy=r.top+r.height/2, hh=(t.offsetHeight||r.height)/2; tip.style.top=(cy<innerHeight/2?cy+hh+6:Math.max(4,cy-hh-h-6))+'px';   /* the tile's full-size box, as the bar's names; under a tile of the top's row, where over it is the bar */ tip.classList.add('on'); };
   const hush=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
   const foot=$('foot');
   foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.ptile'); if(t) say(t); else hush(); });
@@ -6154,7 +6171,8 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches('.ptile')) say(t); });   // a ring of tiles turning says the tile at its focus
   foot.addEventListener('ring-rest',()=>hush(900));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
-$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('.tool,.chip')) footAway(false); },true);
+// (only the buttons whose tiles are said at the foot: a tool's stand under the bar, and leave the foot as it was)
+$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('#bParts,#bScene,#bLib')) footAway(false); },true);
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
 // "remove the upper left button to toggle the footer." The foot is always there now, and what was remembered is forgotten.)
 try{ localStorage.removeItem('tangent3d.footOffV1'); }catch(_){}
@@ -6274,9 +6292,11 @@ function toggleSheet(id){ const x=$(id), was=x.classList.contains('open'); close
   if(!was && dialId){ dialId=null; drawToolStrip(); } }      // a sheet and a dial do not stand together: the sheet has the room
 // one button of the bar is lit, the one whose values the foot holds (the checks' old header lights the tool in hand, as it did)
 function litTools(){ for(const b of document.querySelectorAll('.tool')) b.classList.toggle('on',b.dataset.tool===S.tool && footShow==='tool'); }
-function setFoot(m){ footShow=m; dialId=null; closeSheets(); litTools(); $('foot').dataset.show=m==='parts'||m==='hist'?m:'tool';
+const stripIsTop=m=>m!=='parts' && m!=='scene' && m!=='lib';   // whose tiles stand under the bar (A TOOL'S VALUES ARE THE TOP'S SECOND ROW)
+function setFoot(m){ footShow=m; dialId=null; closeSheets(); litTools(); $('foot').dataset.show=m==='parts'||m==='hist'?m:'tool'; document.body.classList.toggle('strip-top',stripIsTop(m));
   for(const k in FOOT_BTN) $(FOOT_BTN[k]).classList.toggle('on',m===k);
-  drawToolStrip(); for(const r of [RINGS.pstrip,RINGS.tstrip,RINGS.hist]) if(r) r.focus(0); }
+  drawToolStrip(); for(const r of [RINGS.tstrip,RINGS.hist]) if(r) r.focus(0);
+  if(RINGS.pstrip) RINGS.pstrip.refresh(); }   // (the parts stay in view while a tool is open, so they stay turned where they were)
 $('tools').addEventListener('click',e=>{ const b=e.target.closest('.tool'); if(!b) return;
   const again=footShow==='tool' && S.tool===b.dataset.tool; S.tool=b.dataset.tool; refreshAll(); setFoot(again?footHome():'tool'); });
 for(const k in FOOT_BTN) $(FOOT_BTN[k]).onclick=()=>setFoot(footShow===k?footHome():k);
@@ -6296,7 +6316,7 @@ const RINGS={};
     // object or scene: the bar's buttons change, and the foot goes to that view's own tiles
     let was=document.body.classList.contains('scene-mode');
     new MutationObserver(()=>{ const now=document.body.classList.contains('scene-mode'); if(now===was) return; was=now; if(RINGS.bar) RINGS.bar.refresh(); setFoot(footHome()); }).observe(document.body,{attributes:true,attributeFilter:['class']});
-    for(const id of ['scLib','scTypes']) new MutationObserver(()=>{ if(footShow==='scene') drawToolStrip(); }).observe($(id),{childList:true});
+    for(const id of ['scLib','scTypes']) new MutationObserver(()=>{ if(footShow==='scene' || footShow==='hist') drawToolStrip(); }).observe($(id),{childList:true});
     if(was) setFoot('scene'); }); }
 window.__ui={ rings:RINGS, get foot(){ return footShow; }, setFoot, show(el){ const h=el.closest('.ring'); for(const k in RINGS) if(RINGS[k] && $(k)===h) RINGS[k].show(el); } };
 const FMT={};
@@ -6426,7 +6446,8 @@ function drawToolStrip(){ const el=$('tstrip'); if(!el) return; el.innerHTML='';
     i.onchange=()=>src.dispatchEvent(new Event('change',{bubbles:true})); t.appendChild(i); return t; };
   try{ drawToolTiles(); } finally { syncDial(); }
   function drawToolTiles(){
-  if(footShow==='parts' || footShow==='hist') return;
+  const inScene=footShow==='scene' || (footShow==='hist' && footHome()==='scene');   // a scene's tiles keep the foot under the history's row
+  if(footShow==='parts' || (footShow==='hist' && !inScene)) return;
   if(footShow==='outline'){ more('outlineSec','edit');
     mirror($('olFromFile'),'from',T_GLYPH.path('M6 4h8l4 4v12H6zM14 4v4h4'),'drawing'); mirror($('olSharp'),'sharp',T_GLYPH.path('M5 19L12 5l7 14')); mirror($('olReset'),'reset',T_GLYPH.path('M20 12a8 8 0 1 1-3-6.2M17.5 2v4.5H13')); return; }
   if(footShow==='section'){ more('sectionSec','edit'); if($('stypes').style.display!=='none') for(const b of $('stypes').children) mirror(b,b.dataset.t,(b.querySelector('svg')||{outerHTML:''}).outerHTML);
@@ -6458,7 +6479,7 @@ function drawToolStrip(){ const el=$('tstrip'); if(!el) return; el.innerHTML='';
   // like the parts are"). A type was a line of a list in a sheet, with its edit button; it is a tile now, saying how
   // many copies stand, and pressing it opens the type in the studio as the line's button did (a prefab's type, a group
   // of rules, has nothing to open and is a tile that only says so). The sheet keeps the scene's name and its numbers.
-  if(footShow==='scene'){ more('sceneSec','about'); mirror($('scShuffle'),'shuffle',T_GLYPH.path('M4 7h4l8 10h4M4 17h4l8-10h4M18 5l2 2l-2 2M18 15l2 2l-2 2')); mirror($('scFrame'),'frame',T_GLYPH.path('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
+  if(inScene){ more('sceneSec','about'); mirror($('scShuffle'),'shuffle',T_GLYPH.path('M4 7h4l8 10h4M4 17h4l8-10h4M18 5l2 2l-2 2M18 15l2 2l-2 2')); mirror($('scFrame'),'frame',T_GLYPH.path('M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'));
     more('sceneRules','rules');
     [...$('scTypes').children].forEach((row,i)=>{ const b=row.querySelector('button[data-i]'), nm=row.firstChild.firstChild.textContent.trim(), n=(row.querySelector('.note').textContent.match(/×\s*(\d+)/)||[])[1]||'';
       const t=tile('type-'+i,'<span class="dval"></span>'+T_GLYPH.path(b?'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12v9M4 7.5l8 4.5l8-4.5':'M4 8l8-4l8 4l-8 4zM4 12l8 4l8-4M4 16l8 4l8-4'),nm,false,()=>{ if(b) b.click(); });
