@@ -1509,6 +1509,14 @@ try {
     // the 2nd toolbar on top, with the bottom toolbar"), as does a button of the bar
     await tap('.tool[data-tool="paint"]'); await pg.mouse.click(8, 300); w = await where(); if (says(w) !== 'none,none,none') throw new Error('a click on the empty picture left a row: ' + JSON.stringify(w));
     await pg.mouse.click(8, 300); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('the next click did not bring both rows back: ' + JSON.stringify(w));
+    // a click on a part brings both back and never puts them away; a drag begun on it leaves them away (Tom: "clicking a shape in the main viewer should show the bottom and top tool bars")
+    const on = await pg.evaluate(() => { const S = __studio.S, p = S.parts.find(q => q.id === S.sel) || S.parts[0], c = __studio.cam(), g = p.mesh.geometry; g.computeBoundingBox(); const v = g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(p.mesh.matrixWorld).project(c), r = document.querySelector('#view canvas').getBoundingClientRect();
+      return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; });
+    await pg.mouse.click(8, 300); await pg.mouse.move(on.x, on.y); await pg.mouse.down(); await pg.mouse.move(on.x + 40, on.y, { steps: 4 }); await pg.mouse.move(on.x + 15, on.y); await pg.mouse.up();
+    w = await where(); if (says(w) !== 'none,none,none') throw new Error('a drag on a part brought the rows back: ' + JSON.stringify(w));
+    await pg.mouse.move(on.x, on.y); await pg.mouse.down(); await pg.mouse.move(on.x + 25, on.y); await pg.mouse.move(on.x - 15, on.y); await pg.mouse.up();   // (the view turned back)
+    await pg.mouse.click(on.x, on.y); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('a click on a part did not bring both rows back: ' + JSON.stringify(w));
+    await pg.mouse.click(on.x, on.y); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('a click on a part put the rows away: ' + JSON.stringify(w));
     await pg.mouse.click(8, 300); await tap('.tool[data-tool="sculpt"]'); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('a tool with the rows away: ' + JSON.stringify(w));
     await tap('#bParts');
     await tap('#bHist'); w = await where(); if (says(w) !== 'foot,none,top') throw new Error('the history: ' + JSON.stringify(w));

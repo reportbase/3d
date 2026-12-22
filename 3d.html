@@ -5732,12 +5732,13 @@ addEventListener('pointerup',e=>{
   if(stroking){ const s=stroking; stroking=null; orbit.enabled=true;
     if(s.draw){ usePart(s.p); s.p.sculpted=true; commitStroke(); }
     if(s.painting) brushMode=sculptBrush;
-    commit(s.painting?'paint':'sculpt'); return; }
+    commit(s.painting?'paint':'sculpt'); if(downAt && Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<=4) footAway(false); return; }
   if(!downAt || e.target!==renderer.domElement){ downAt=null; return; }
   const moved=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y); downAt=null;
   if(moved>4 || gizmo.dragging || sceneOn) return;
   const pool=S.editing ? S.parts.filter(p=>p.id===S.editing) : S.parts, h=hitAt(e,pool);
-  if(h) select_(h.object.userData.id); else{ if(!S.editing){ S.sel=null; refreshAll(); } footAway(); }
+  if(h){ select_(h.object.userData.id); footAway(false); } else{   // (a click on a part shows both rows: A CLICK ON A PART BRINGS THEM BACK, below)
+    if(!S.editing){ S.sel=null; refreshAll(); } footAway(); }
 });
 // A CLICK ON THE EMPTY PICTURE PUTS THE FOOT AWAY, AND THE NEXT BRINGS IT BACK (6 Dec 2026, Tom: "clicking the main view off
 // any object, should toggle the shapes footer bar", after the button in the upper left that did it was removed the same
@@ -5745,7 +5746,10 @@ addEventListener('pointerup',e=>{
 // on the next such click or on a press of one of the bar's buttons. A tool's row under the bar goes and comes with it (22 Dec
 // 2026, Tom: "clicking the background should also toggle the 2nd toolbar on top, with the bottom toolbar"). Not
 // remembered: the page opens with its foot. window.__foot (set, off) is for the checks.
-function footAway(off){ off=off===undefined?!document.body.classList.contains('foot-off'):!!off; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
+// A CLICK ON A PART BRINGS THEM BACK (22 Dec 2026, Tom: "clicking a shape in the main viewer should show the bottom and top tool bars"): it selects
+// the part (or lays one dab of the brush in hand) as it did, and both rows are there again. A drag leaves them away, so a
+// part can be turned about, moved or sculpted with the whole window.
+function footAway(off){ const was=document.body.classList.contains('foot-off'); off=off===undefined?!was:!!off; if(off===was) return; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
 window.__foot={ set:footAway, get off(){ return document.body.classList.contains('foot-off'); } };
 renderer.domElement.addEventListener('dblclick',e=>{ const h=hitAt(e,S.parts); if(h) setEditing(h.object.userData.id); });
 let sculptBrush='pull', paintColor='#c8402e';
