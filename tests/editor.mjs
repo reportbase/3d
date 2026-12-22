@@ -210,7 +210,7 @@ try {
     if (await vis() !== '10') throw new Error('the foot does not open on the parts: ' + await vis());
     await page.click('#pstrip .ptile:nth-child(2)');
     await page.click('.tool[data-tool="bend"]');
-    if (await vis() !== '01' || !/^straight\* taper flare bulge waist twist lean dial:btaper dial:bbulge dial:btwist dial:blean$/.test(await tiles())) throw new Error('bend\'s tiles: ' + await vis() + ' ' + await tiles());
+    if (await vis() !== '11' /* (the parts stay at the foot, the tool's tiles under the bar: 22 Dec 2026) */ || !/^straight\* taper flare bulge waist twist lean dial:btaper dial:bbulge dial:btwist dial:blean$/.test(await tiles())) throw new Error('bend\'s tiles: ' + await vis() + ' ' + await tiles());
     await tap('#tstrip [data-t="twist"]');
     let p = await part();
     if (p.bend.twist !== 0.5 || p.bend.taper !== 0 || !/twist\*/.test(await tiles())) throw new Error('the twist tile: ' + JSON.stringify(p) + ' ' + await tiles());
@@ -1489,9 +1489,28 @@ try {
     const said = await pg.evaluate(() => window.__tileName()); if (!said) throw new Error('a tile pointed at says no name');
     await pg.mouse.move(680, 300);
     // a click on the empty picture puts the foot away and the next brings it back (6 Dec 2026)
-    { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('foot')).display !== 'none'].join());
+    { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('pstrip')).display !== 'none'].join());
       await pg.mouse.click(8, 300); let ft = await fo(); if (ft !== 'true,false') throw new Error('a click on the empty picture did not put the foot away: ' + ft);
       await pg.mouse.click(8, 300); ft = await fo(); if (ft !== 'false,true') throw new Error('a second click did not bring the foot back: ' + ft); }
+    // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
+    // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as do the library and a scene's tiles
+    await pg.setViewportSize({ width: 1360, height: 820 });
+    const where = () => pg.evaluate(() => { const R = q => { const e = document.querySelector(q); if (!e || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return r.height ? [r.top, r.bottom] : null; }, H = innerHeight,
+      at = r => !r ? 'none' : r[0] > H / 2 ? 'foot' : 'top', bar = R('#bar');
+      return { bar: bar[1], t: R('#tstrip'), dial: R('#fdial'), sheet: R('.panel .sec.open'), parts: at(R('#pstrip')), tiles: at(R('#tstrip')), hist: at(R('#hist')) }; });
+    const says = w => [w.parts, w.tiles, w.hist].join();
+    await tap('#bParts'); await tap('#pstrip .ptile:nth-child(2)'); await tap('.tool[data-tool="bend"]'); await tap('#tstrip [data-t="dial:btwist"]');
+    let w = await where(); if (says(w) !== 'foot,top,none' || w.t[0] < w.bar || w.t[0] > w.bar + 12 || !w.dial || w.dial[0] < w.t[1] || w.dial[0] > w.t[1] + 12) throw new Error('a tool under the bar: ' + JSON.stringify(w));
+    await pg.hover('#tstrip [data-t="dial:btwist"]');
+    if (await pg.evaluate(() => document.getElementById('tileName').getBoundingClientRect().top < document.querySelector('#tstrip [data-t="dial:btwist"]').getBoundingClientRect().bottom)) throw new Error("a tile of the top's row says its name over the bar");
+    await tap('#bOutline'); await tap('#tstrip [data-t="more:outlineSec"]'); w = await where();
+    if (!w.sheet || w.sheet[0] < w.t[1] || w.sheet[1] > 820 - 104) throw new Error('the outline sheet stands between the rows: ' + JSON.stringify(w));
+    await pg.evaluate(() => __foot.set(true)); await tap('.tool[data-tool="paint"]'); w = await where(); if (says(w) !== 'none,top,none') throw new Error('a tool with the foot away: ' + JSON.stringify(w));
+    await tap('#bParts'); w = await where(); if (says(w) !== 'foot,none,none') throw new Error('Parts did not bring the foot back: ' + JSON.stringify(w));
+    await tap('#bHist'); w = await where(); if (says(w) !== 'foot,none,top') throw new Error('the history: ' + JSON.stringify(w));
+    await tap('#bLib'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error('the library: ' + JSON.stringify(w));
+    await pg.click('#menuBtn'); await pg.click('#vScene'); await pg.waitForFunction(() => __ui.foot === 'scene'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error("a scene's tiles: " + JSON.stringify(w));
+    await tap('#bHist'); w = await where(); if (says(w) !== 'none,foot,top') throw new Error("the history in a scene: " + JSON.stringify(w));
     if (await pg.evaluate(() => !!document.getElementById('footBtn'))) throw new Error("the foot's button is back (6 Dec 2026: removed)");
     if (errs.length) throw new Error('page errors: ' + errs.join(' | '));
     await pg.close();
