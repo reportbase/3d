@@ -1489,7 +1489,7 @@ try {
     const said = await pg.evaluate(() => window.__tileName()); if (!said) throw new Error('a tile pointed at says no name');
     await pg.mouse.move(680, 300);
     // a click on the empty picture puts the foot away and the next brings it back (6 Dec 2026)
-    { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('pstrip')).display !== 'none'].join());
+    { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('foot')).display !== 'none'].join());
       await pg.mouse.click(8, 300); let ft = await fo(); if (ft !== 'true,false') throw new Error('a click on the empty picture did not put the foot away: ' + ft);
       await pg.mouse.click(8, 300); ft = await fo(); if (ft !== 'false,true') throw new Error('a second click did not bring the foot back: ' + ft); }
     // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
@@ -1505,8 +1505,12 @@ try {
     if (await pg.evaluate(() => document.getElementById('tileName').getBoundingClientRect().top < document.querySelector('#tstrip [data-t="dial:btwist"]').getBoundingClientRect().bottom)) throw new Error("a tile of the top's row says its name over the bar");
     await tap('#bOutline'); await tap('#tstrip [data-t="more:outlineSec"]'); w = await where();
     if (!w.sheet || w.sheet[0] < w.t[1] || w.sheet[1] > 820 - 104) throw new Error('the outline sheet stands between the rows: ' + JSON.stringify(w));
-    await pg.evaluate(() => __foot.set(true)); await tap('.tool[data-tool="paint"]'); w = await where(); if (says(w) !== 'none,top,none') throw new Error('a tool with the foot away: ' + JSON.stringify(w));
-    await tap('#bParts'); w = await where(); if (says(w) !== 'foot,none,none') throw new Error('Parts did not bring the foot back: ' + JSON.stringify(w));
+    // a click on the empty picture puts both rows away, and the next brings both back (the same day: "clicking the background should also toggle
+    // the 2nd toolbar on top, with the bottom toolbar"), as does a button of the bar
+    await tap('.tool[data-tool="paint"]'); await pg.mouse.click(8, 300); w = await where(); if (says(w) !== 'none,none,none') throw new Error('a click on the empty picture left a row: ' + JSON.stringify(w));
+    await pg.mouse.click(8, 300); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('the next click did not bring both rows back: ' + JSON.stringify(w));
+    await pg.mouse.click(8, 300); await tap('.tool[data-tool="sculpt"]'); w = await where(); if (says(w) !== 'foot,top,none') throw new Error('a tool with the rows away: ' + JSON.stringify(w));
+    await tap('#bParts');
     await tap('#bHist'); w = await where(); if (says(w) !== 'foot,none,top') throw new Error('the history: ' + JSON.stringify(w));
     await tap('#bLib'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error('the library: ' + JSON.stringify(w));
     await pg.click('#menuBtn'); await pg.click('#vScene'); await pg.waitForFunction(() => __ui.foot === 'scene'); w = await where(); if (says(w) !== 'none,foot,none') throw new Error("a scene's tiles: " + JSON.stringify(w));
