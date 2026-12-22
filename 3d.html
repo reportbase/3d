@@ -313,7 +313,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   #tileName{position:fixed;z-index:60;pointer-events:none;padding:3px 8px;border-radius:6px;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--chip-line);box-shadow:var(--chip-shadow);
     font:12px system-ui,sans-serif;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .12s}
   #tileName.on{opacity:1} #tileName b{font-weight:400;color:var(--gold);margin-left:6px}
-  body.foot-off:not(.strip-top) .foot,body.foot-off:not(.strip-top) .panel .sec,body.foot-off:not(.strip-top) #tileName{display:none!important}
+  body.foot-off .foot,body.foot-off .panel .sec,body.foot-off #tileName{display:none!important}
   body .foot .ptile.pic{padding:0;overflow:hidden} body .foot .ptile.pic img{width:100%;height:100%;object-fit:cover;border-radius:0} body .foot .ptile.pic .nm{display:none}
   .ptile .tpick{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
   .foot .hist img{height:64px;width:96px;border-radius:12px;border:1px solid var(--chip-line);opacity:1}
@@ -328,13 +328,12 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
      button of the bar opens (a tool's values, the outline, the section, the placement, the history) stands right under the
      bar, beside the button that opened it, with its dial and its sheet below it. What the picture is made of keeps the foot:
      the parts, a scene's own tiles and the library of objects; the parts (a scene's tiles) are shown there while a tool is
-     open too. body.strip-top is setFoot's (stripIsTop). --bar-h is where the bar ends. The foot put away (body.foot-off) is
-     the parts, not a tool's row. */
+     open too. body.strip-top is setFoot's (stripIsTop). --bar-h is where the bar ends. The foot put away (body.foot-off) takes
+     a tool's row with it (the same day, Tom: "clicking the background should also toggle the 2nd toolbar on top, with the bottom toolbar"). */
   body{--bar-h:56px}
   @media (pointer:coarse),(max-width:700px){ body{--bar-h:68px} }
   body.strip-top .foot[data-show="tool"] #tstrip,body.strip-top .foot #hist{position:fixed;left:0;right:0;top:var(--bar-h);height:88px}
   body.strip-top #pstrip,body.strip-top.scene-mode .foot[data-show="hist"] #tstrip{display:block}
-  body.strip-top.foot-off #pstrip,body.strip-top.scene-mode.foot-off #tstrip{display:none!important}
   body.strip-top #fdial{position:fixed;top:calc(var(--bar-h) + 92px);bottom:auto;margin:0}
   body.strip-top .toast{top:calc(var(--bar-h) + 92px)}
   body.strip-top .panel .sec{top:calc(var(--bar-h) + 92px);bottom:auto;max-height:calc(100vh - var(--bar-h) - 92px - 112px)}
@@ -5733,20 +5732,24 @@ addEventListener('pointerup',e=>{
   if(stroking){ const s=stroking; stroking=null; orbit.enabled=true;
     if(s.draw){ usePart(s.p); s.p.sculpted=true; commitStroke(); }
     if(s.painting) brushMode=sculptBrush;
-    commit(s.painting?'paint':'sculpt'); return; }
+    commit(s.painting?'paint':'sculpt'); if(downAt && Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<=4) footAway(false); return; }
   if(!downAt || e.target!==renderer.domElement){ downAt=null; return; }
   const moved=Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y); downAt=null;
   if(moved>4 || gizmo.dragging || sceneOn) return;
   const pool=S.editing ? S.parts.filter(p=>p.id===S.editing) : S.parts, h=hitAt(e,pool);
-  if(h) select_(h.object.userData.id); else{ if(!S.editing){ S.sel=null; refreshAll(); } footAway(); }
+  if(h){ select_(h.object.userData.id); footAway(false); } else{   // (a click on a part shows both rows: A CLICK ON A PART BRINGS THEM BACK, below)
+    if(!S.editing){ S.sel=null; refreshAll(); } footAway(); }
 });
 // A CLICK ON THE EMPTY PICTURE PUTS THE FOOT AWAY, AND THE NEXT BRINGS IT BACK (6 Dec 2026, Tom: "clicking the main view off
 // any object, should toggle the shapes footer bar", after the button in the upper left that did it was removed the same
 // day). A press that never travelled and met no part: the foot (its strip, a sheet above it) goes, and comes back as it was
-// on the next such click or on a press of a button whose tiles it holds (Parts, Scene, Library; a tool's row under the bar is
-// not the foot, and stays: 22 Dec 2026). Not
+// on the next such click or on a press of one of the bar's buttons. A tool's row under the bar goes and comes with it (22 Dec
+// 2026, Tom: "clicking the background should also toggle the 2nd toolbar on top, with the bottom toolbar"). Not
 // remembered: the page opens with its foot. window.__foot (set, off) is for the checks.
-function footAway(off){ off=off===undefined?!document.body.classList.contains('foot-off'):!!off; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
+// A CLICK ON A PART BRINGS THEM BACK (22 Dec 2026, Tom: "clicking a shape in the main viewer should show the bottom and top tool bars"): it selects
+// the part (or lays one dab of the brush in hand) as it did, and both rows are there again. A drag leaves them away, so a
+// part can be turned about, moved or sculpted with the whole window.
+function footAway(off){ const was=document.body.classList.contains('foot-off'); off=off===undefined?!was:!!off; if(off===was) return; document.body.classList.toggle('foot-off',off); if(!off) window.dispatchEvent(new Event('resize')); }
 window.__foot={ set:footAway, get off(){ return document.body.classList.contains('foot-off'); } };
 renderer.domElement.addEventListener('dblclick',e=>{ const h=hitAt(e,S.parts); if(h) setEditing(h.object.userData.id); });
 let sculptBrush='pull', paintColor='#c8402e';
@@ -6171,8 +6174,7 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches('.ptile')) say(t); });   // a ring of tiles turning says the tile at its focus
   foot.addEventListener('ring-rest',()=>hush(900));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
-// (only the buttons whose tiles are said at the foot: a tool's stand under the bar, and leave the foot as it was)
-$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('#bParts,#bScene,#bLib')) footAway(false); },true);
+$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('.tool,.chip')) footAway(false); },true);
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
 // "remove the upper left button to toggle the footer." The foot is always there now, and what was remembered is forgotten.)
 try{ localStorage.removeItem('tangent3d.footOffV1'); }catch(_){}
