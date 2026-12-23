@@ -1503,7 +1503,8 @@ try {
         const r = await pg.evaluate(() => { const up = q => getComputedStyle(document.querySelector(q)).visibility !== 'hidden', m = [...document.querySelectorAll('.ri.at-focus')], b = m[0], inBar = !!b.closest('#bar'), tip = document.getElementById('tileName'), n = tip, bg = e => getComputedStyle(e).backgroundColor;
           return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
         await pg.mouse.up(); if (press) await pg.waitForTimeout(100);
-        if (press) return pg.evaluate(q => { const was = document.body.classList.contains('pan-top'); document.querySelector(q).click(); return [was, document.body.classList.contains('pan-top'), __ui.foot].join(); }, press);
+        // (the bar is turned to the button first, which stops its glide as a finger's press does; a click made in code does not)
+        if (press) return pg.evaluate(q => { __ui.show(document.querySelector(q)); const was = document.body.classList.contains('pan-top'); document.querySelector(q).click(); return [was, document.body.classList.contains('pan-top'), __ui.foot].join(); }, press);
         await pg.waitForFunction(() => !document.body.classList.contains('pan-top') && !document.querySelector('.ri.at-focus')); return r; };
       const blue = 'rgb(37, 99, 201)';
       await tap('#pstrip .ptile:nth-child(2)'); await tap('.tool[data-tool="paint"]'); let t = await turn('#bar');
@@ -1512,6 +1513,13 @@ try {
       // (the row is turned by a drag begun on a colour's tile, which its picker covers: it turned nothing until 23 Dec 2026)
       await pg.evaluate(() => __ui.show(document.querySelector('#tstrip .tpick').closest('.ptile')));
       t = await turn('#tstrip'); if (!t.tool || !t.foot || t.marks !== 1 || t.inBar || !t.one || t.blue !== blue || !t.name) throw new Error("a tool's row being turned: " + JSON.stringify(t));
+      // while a thrown bar glides under a mouse at rest the mark never leaves the focus for what slides under the mouse
+      await pg.evaluate(() => { window.__lost = 0; window.__seen = 0; const end = () => { document.removeEventListener('ring-rest', end); clearInterval(k); }, k = setInterval(() => { __seen++; if (!document.querySelector('#bar .ri.at-focus')) __lost++; }, 4);
+        document.addEventListener('ring-rest', end); });
+      { const b = await pg.locator('#bar').boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2; await pg.evaluate(() => { __lost = __seen = 0; });
+        await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x - 90, y, { steps: 6 }); await pg.evaluate(() => { __lost = __seen = 0; }); await pg.mouse.up(); }
+      await pg.waitForFunction(() => !document.body.classList.contains('pan-top') && !document.querySelector('.ri.at-focus'));
+      const lost = await pg.evaluate(() => [__lost, __seen]); if (lost[0]) throw new Error('the mark left the focus while the bar glided: ' + lost);
       const q = await turn('#bar', '#bHist'); if (q !== 'true,false,hist') throw new Error('a button pressed just after a turn: ' + q);
       await pg.waitForFunction(() => !document.querySelector('.ri.at-focus'));
       if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name) throw new Error('the history being turned: ' + JSON.stringify(t)); }

@@ -6143,6 +6143,9 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
 // THE BAR'S GLYPHS: the view's buttons were words over the picture; on the bar each is a glyph, and says its word
 // under it while pointed at or held (as draw's buttons say their names)
 let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made (THE TILES SAY THEIR NAMES)
+// a ring is turning (makeRing sets it): what slides under a mouse at rest is not pointed at, and the name and the mark are the focus's
+// until the ring stops; the browser says "pointer over" for each such button, and they flickered between it and the focus (23 Dec 2026)
+let ringTurning=false;
 { const G={ bScene:'<path d="M3 18l5-8l4 5l3-4l6 7z"/><circle cx="17" cy="6" r="2"/>', bOutline:'<path d="M12 3v18"/><path d="M12 4c5 1 7 5 5 9s-1 6-5 7"/>',
     bSection:'<path d="M12 3l2.6 5.6l6.1.7l-4.5 4.2l1.2 6l-5.4-3l-5.4 3l1.2-6L3.3 9.3l6.1-.7z"/>', bPlace:'<path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/>',
     bHist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', bLib:'<path d="M4 5h4v15H4zM10 5h4v15h-4zM16.2 6.2l3.6-1l3 13.6l-3.6 1z"/>', bParts:'<rect x="3" y="8" width="5" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="8" rx="1.5"/><rect x="16" y="8" width="5" height="8" rx="1.5"/>', mMove:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
@@ -6160,8 +6163,8 @@ let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made 
   // The tiles met the same thing on 1 Dec and say theirs in one popup on the page (#tileName); the bar's are said there too.
   const say=b=>{ if(!b.querySelector('.nm')) return; b.classList.add('say'); sayName(b); };
   const hush=()=>{ const said=document.querySelectorAll('.say'); if(!said.length) return; for(const b of said) b.classList.remove('say'); hushName(); };   // (only what the bar said)
-  $('bar').addEventListener('pointerover',e=>{ const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
-  $('bar').addEventListener('pointerleave',hush); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
+  $('bar').addEventListener('pointerover',e=>{ if(ringTurning) return; const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
+  $('bar').addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); }); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
   let HT=0; window.addEventListener('pointerup',()=>{ clearTimeout(HT); HT=setTimeout(hush,600); }); $('bar').addEventListener('scroll',hush);
   // the ring turning: the name of the button at its focus, following it, gone 0.9 s after it rests (as draw's)
   $('bar').addEventListener('ring-focus',e=>{ clearTimeout(HT); hush(); say(e.detail.item); });
@@ -6180,8 +6183,8 @@ let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made 
     const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; const cy=r.top+r.height/2, hh=(t.offsetHeight||r.height)/2; tip.style.top=(cy<innerHeight/2?cy+hh+6:Math.max(4,cy-hh-h-6))+'px';   /* the tile's full-size box, as the bar's names; under a tile of the top's row, where over it is the bar */ tip.classList.add('on'); };
   const hush=hushName=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
   const foot=$('foot'), NAMED='.ptile,.hist img';   // (the history's pictures too since 23 Dec 2026: a turning row says what it is at, whatever the row)
-  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest(NAMED); if(t) say(t); else hush(); });
-  foot.addEventListener('pointerleave',()=>hush());
+  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || ringTurning) return; const t=e.target.closest(NAMED); if(t) say(t); else hush(); });
+  foot.addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); });
   foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest(NAMED); if(t) say(t); },true);
   window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') hush(900); });
   foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches(NAMED)) say(t); });   // a ring of tiles turning says the tile at its focus
@@ -6196,7 +6199,7 @@ let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made 
   const panned=on=>{ clearTimeout(PT); document.body.classList.toggle('pan-top',on); };
   document.addEventListener('ring-focus',e=>{ mark(e.detail.item); tip.classList.add('at-focus'); if(e.target===$('bar')) panned(true); });
   document.addEventListener('ring-rest',e=>{ clearTimeout(AT); AT=setTimeout(()=>mark(null),900); if(e.target===$('bar')){ clearTimeout(PT); PT=setTimeout(()=>panned(false),900); } });
-  document.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || e.buttons) return; const b=e.target.closest('.ri'); if(b && b!==at){ mark(null); tip.classList.remove('at-focus'); } });
+  document.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || e.buttons || ringTurning) return; const b=e.target.closest('.ri'); if(b && b!==at){ mark(null); tip.classList.remove('at-focus'); } });
   document.addEventListener('pointerdown',e=>{ if(e.target.closest('.ri')!==at) tip.classList.remove('at-focus'); },true);
   $('bar').addEventListener('click',e=>{ if(!e.target.closest('.tool,.chip')) return; panned(false); footAway(false); },true); }
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
@@ -6275,8 +6278,8 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   // current icen, like draw.html does"): while a ring turns (a drag, the glide after it, the wheel) it says which item stands
   // at its focus, and when it comes to rest; the bar and the foot, which own the popups, say that item's name and let it go.
   let restT=0, said=false;
-  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) said=true, strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
-  const rest=ms=>{ clearTimeout(restT); const go=()=>{ if(!said) return; said=false; strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); }; if(ms) restT=setTimeout(go,ms); else go(); };
+  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) said=ringTurning=true, strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
+  const rest=ms=>{ clearTimeout(restT); const go=()=>{ if(!said) return; said=ringTurning=false; strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); }; if(ms) restT=setTimeout(go,ms); else go(); };
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
