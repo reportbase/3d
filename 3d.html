@@ -166,9 +166,8 @@
   .tool.on,.chip.on{background:var(--accent);border-color:var(--accent);color:#141418}
   .bar .seg button.chip{border:1px solid var(--line2);border-radius:10px;padding:0}
   .bar .seg button.chip.on{border-color:var(--accent)}
-  .tool .nm,.chip .nm{position:fixed;transform:translate(-50%,0);left:var(--nx,-999px);top:var(--ny,-999px);background:var(--bg4);border:1px solid var(--line2);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--fg);
-    white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:60}
-  .tool.say .nm,.chip.say .nm{opacity:1}
+  /* (a button's word is kept in it for a reader of the page and said in the popup the tiles use, #tileName: see THE BAR'S NAMES ARE THE POPUP'S) */
+  .tool .nm,.chip .nm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
   #wanderC{flex:none;white-space:nowrap;color:var(--dim)}
   /* THE FOOT: the parts as tiles (draw's strip of shapes), and the history's pictures */
   .foot{grid-area:tools;display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--line);background:var(--bg2);min-width:0}
@@ -256,7 +255,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
      narrow window) with a 17px glyph, the strip's 72px tiles with a 20px corner, the same fill, hairline, two shadows
      and raised top edge, the lift on hover and the press, the lit one gold with a dark glyph on the bar and a gold
      ring on the strip. */
-  :root{--chip-bg:#1a1a21;--chip-bg-hover:#262630;--chip-fg:#e6e4ee;--chip-line:rgba(255,255,255,.18);--chip-line-hover:rgba(255,255,255,.34);--gold:#d4a052;--gold-dim:rgba(212,160,82,.5);
+  :root{--chip-bg:#1a1a21;--chip-bg-hover:#262630;--chip-fg:#e6e4ee;--chip-line:rgba(255,255,255,.18);--chip-line-hover:rgba(255,255,255,.34);--gold:#d4a052;--gold-dim:rgba(212,160,82,.5);--focus-bg:#2563c9;--focus-line:#7fb0ff;
     --chip-shadow:0 1px 2px rgba(0,0,0,.22),0 3px 8px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.06);
     --chip-shadow-hover:0 2px 4px rgba(0,0,0,.26),0 6px 14px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.10);
     --chip-shadow-down:inset 0 2px 5px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04)}
@@ -313,7 +312,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   #tileName{position:fixed;z-index:60;pointer-events:none;padding:3px 8px;border-radius:6px;background:var(--chip-bg);color:var(--chip-fg);border:1px solid var(--chip-line);box-shadow:var(--chip-shadow);
     font:12px system-ui,sans-serif;line-height:16px;white-space:nowrap;opacity:0;transition:opacity .12s}
   #tileName.on{opacity:1} #tileName b{font-weight:400;color:var(--gold);margin-left:6px}
-  body.foot-off .foot,body.foot-off .panel .sec,body.foot-off #tileName{display:none!important}
+  body.foot-off .foot,body.foot-off .panel .sec{display:none!important}
   body .foot .ptile.pic{padding:0;overflow:hidden} body .foot .ptile.pic img{width:100%;height:100%;object-fit:cover;border-radius:0} body .foot .ptile.pic .nm{display:none}
   .ptile .tpick{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;padding:0}
   .foot .hist img{height:64px;width:96px;border-radius:12px;border:1px solid var(--chip-line);opacity:1}
@@ -338,6 +337,16 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
   body.strip-top #fdial{position:fixed;top:calc(var(--bar-h) + 92px);bottom:auto;margin:0}
   body.strip-top .toast{top:calc(var(--bar-h) + 92px)}
   body.strip-top .panel .sec{top:calc(var(--bar-h) + 92px);bottom:auto;max-height:calc(100vh - var(--bar-h) - 92px - 112px)}
+  /* THE OTHER ROWS GO WHILE THE BAR TURNS, AND A TURNING BAR MARKS THE BUTTON IT IS AT (23 Dec 2026, Tom: "yes" to the same here, of
+     draw's "when pannimh top toolbar  hide 2nd and bottom toolbars.   when panning any toolbar, show the current butten with tooltiop
+     with a new background color."). The rows are hidden, not taken away (body.pan-top), so nothing is laid out again. The button at the
+     focus and its name wear one blue (.at-focus), since gold already says a button is on; one that is on keeps its gold edge. A
+     library tile and a history picture are all picture, with no ground to colour, so theirs is a blue ring round it. */
+  body.pan-top .foot,body.pan-top .foot *,body.pan-top .panel .sec,body.pan-top .panel .sec *{visibility:hidden!important}
+  .bar .at-focus.at-focus,.foot .ptile.at-focus.at-focus,#tileName.at-focus{background:var(--focus-bg)!important;color:#fff!important;border-color:var(--focus-line)!important}
+  .foot .ptile.pic.at-focus,.foot .hist img.at-focus{border-color:var(--focus-line)!important;box-shadow:0 0 0 4px var(--focus-bg)!important}
+  .bar .at-focus.at-focus.on,.foot .ptile.at-focus.at-focus.on,.foot .ptile.at-focus.at-focus.sel{border-color:var(--gold)!important}
+  #tileName.at-focus b{color:#fff}
   .gtitle{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
   .brushes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
   .brushes button{padding:5px 2px;font-size:11px}
@@ -6133,6 +6142,10 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   hollow:'<path d="M5 6c0 9 2 14 7 14s7-5 7-14"/><path d="M8 6c0 7 1 11 4 11s4-4 4-11"/>', detail:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>' };
 // THE BAR'S GLYPHS: the view's buttons were words over the picture; on the bar each is a glyph, and says its word
 // under it while pointed at or held (as draw's buttons say their names)
+let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made (THE TILES SAY THEIR NAMES)
+// a ring is turning (makeRing sets it): what slides under a mouse at rest is not pointed at, and the name and the mark are the focus's
+// until the ring stops; the browser says "pointer over" for each such button, and they flickered between it and the focus (23 Dec 2026)
+let ringTurning=false;
 { const G={ bScene:'<path d="M3 18l5-8l4 5l3-4l6 7z"/><circle cx="17" cy="6" r="2"/>', bOutline:'<path d="M12 3v18"/><path d="M12 4c5 1 7 5 5 9s-1 6-5 7"/>',
     bSection:'<path d="M12 3l2.6 5.6l6.1.7l-4.5 4.2l1.2 6l-5.4-3l-5.4 3l1.2-6L3.3 9.3l6.1-.7z"/>', bPlace:'<path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/>',
     bHist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', bLib:'<path d="M4 5h4v15H4zM10 5h4v15h-4zM16.2 6.2l3.6-1l3 13.6l-3.6 1z"/>', bParts:'<rect x="3" y="8" width="5" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="8" rx="1.5"/><rect x="16" y="8" width="5" height="8" rx="1.5"/>', mMove:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
@@ -6144,12 +6157,14 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
     redo:'<path d="M15 14l5-5l-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>' };
   for(const id in G){ const b=$(id); if(!b) continue; const word=id==='undo'?'undo':id==='redo'?'redo':(b.textContent.trim()||id); b.classList.add('chip');
     b.innerHTML='<svg viewBox="0 0 24 24">'+G[id]+'</svg><span class="nm">'+word+'</span>'; }
-  // the name under a button: placed from the button's own box (the bar pans, so it is not laid out inside it)
-  const say=b=>{ const r=b.getBoundingClientRect(), n=b.querySelector('.nm'); if(!n) return; n.style.setProperty('--nx',(r.left+r.width/2)+'px'); n.style.setProperty('--ny',(r.top+r.height/2+(b.offsetHeight||r.height)/2+5)+'px');   // off the button's full-size box, so the name stands at one height round the ring (6 Dec 2026: "the tool tip for the header and footer buttons should have a consistent y position")
-     b.classList.add('say'); };
-  const hush=()=>{ for(const b of document.querySelectorAll('.say')) b.classList.remove('say'); };
-  $('bar').addEventListener('pointerover',e=>{ const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
-  $('bar').addEventListener('pointerleave',hush); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
+  // THE BAR'S NAMES ARE THE POPUP'S (23 Dec 2026): each button's word was a child of the button, fixed to the window and placed from
+  // the button's box. A ring moves its items by a transform, and a fixed child of a moved thing is placed from it, so the word
+  // stood far off to the right and the ring, which shows nothing past its own edge, cut it away: no name of the bar was seen.
+  // The tiles met the same thing on 1 Dec and say theirs in one popup on the page (#tileName); the bar's are said there too.
+  const say=b=>{ if(!b.querySelector('.nm')) return; b.classList.add('say'); sayName(b); };
+  const hush=()=>{ const said=document.querySelectorAll('.say'); if(!said.length) return; for(const b of said) b.classList.remove('say'); hushName(); };   // (only what the bar said)
+  $('bar').addEventListener('pointerover',e=>{ if(ringTurning) return; const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
+  $('bar').addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); }); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
   let HT=0; window.addEventListener('pointerup',()=>{ clearTimeout(HT); HT=setTimeout(hush,600); }); $('bar').addEventListener('scroll',hush);
   // the ring turning: the name of the button at its focus, following it, gone 0.9 s after it rests (as draw's)
   $('bar').addEventListener('ring-focus',e=>{ clearTimeout(HT); hush(); say(e.detail.item); });
@@ -6162,20 +6177,31 @@ const ICON={ shape:'<path d="M12 3c4 0 5 3 4 6s2 4 2 7-3 5-6 5-6-2-6-5 3-4 2-7S8
   // (6 Dec 2026, Tom: "do the same for 3d", of draw's "the shapes footer bar should use the standard tool tips for shape name":
   // a tile's title is taken off it when it is first pointed at and kept as data-tip, so the browser's own tip does not come
   // a second later and say the name again under the popup.)
-  const say=t=>{ clearTimeout(T); if(t.title){ t.dataset.tip=t.title; t.removeAttribute('title'); }
+  const say=sayName=t=>{ clearTimeout(T); if(t.title && t.closest('.foot')){ t.dataset.tip=t.title; t.removeAttribute('title'); }
     const n=t.querySelector('.nm'), v=t.querySelector('.dval'), name=(t.dataset.name||(n&&n.textContent)||t.dataset.tip||'').trim(); if(!name){ tip.classList.remove('on'); return; }
     tip.textContent=name; if(v && v.textContent.trim()){ const b=document.createElement('b'); b.textContent=v.textContent.trim(); tip.appendChild(b); }
     const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; const cy=r.top+r.height/2, hh=(t.offsetHeight||r.height)/2; tip.style.top=(cy<innerHeight/2?cy+hh+6:Math.max(4,cy-hh-h-6))+'px';   /* the tile's full-size box, as the bar's names; under a tile of the top's row, where over it is the bar */ tip.classList.add('on'); };
-  const hush=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
-  const foot=$('foot');
-  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.ptile'); if(t) say(t); else hush(); });
-  foot.addEventListener('pointerleave',()=>hush());
-  foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest('.ptile'); if(t) say(t); },true);
+  const hush=hushName=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
+  const foot=$('foot'), NAMED='.ptile,.hist img';   // (the history's pictures too since 23 Dec 2026: a turning row says what it is at, whatever the row)
+  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || ringTurning) return; const t=e.target.closest(NAMED); if(t) say(t); else hush(); });
+  foot.addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); });
+  foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest(NAMED); if(t) say(t); },true);
   window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') hush(900); });
-  foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches('.ptile')) say(t); });   // a ring of tiles turning says the tile at its focus
+  foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches(NAMED)) say(t); });   // a ring of tiles turning says the tile at its focus
   foot.addEventListener('ring-rest',()=>hush(900));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
-$('bar').addEventListener('click',e=>{ if(document.body.classList.contains('foot-off') && e.target.closest('.tool,.chip')) footAway(false); },true);
+// A TURNING BAR MARKS THE BUTTON IT IS AT, AND THE TOP ONE PUTS THE OTHER ROWS AWAY MEANWHILE (23 Dec 2026; Tom's words are with
+// the styles, at .at-focus). Both go by the two events every ring sends, ring-focus while it moves and ring-rest when it stops,
+// and both end as the name does, 0.9 s after the rest, so two pans one after the other do not flash the rows in between.
+// Pointing at another button ends the mark, and a press on one of the bar's brings the rows back at once.
+{ let at=null, AT=0, PT=0; const tip=$('tileName');
+  const mark=b=>{ clearTimeout(AT); if(at && at!==b) at.classList.remove('at-focus'); at=b; if(b) b.classList.add('at-focus'); };
+  const panned=on=>{ clearTimeout(PT); document.body.classList.toggle('pan-top',on); };
+  document.addEventListener('ring-focus',e=>{ mark(e.detail.item); tip.classList.add('at-focus'); if(e.target===$('bar')) panned(true); });
+  document.addEventListener('ring-rest',e=>{ clearTimeout(AT); AT=setTimeout(()=>mark(null),900); if(e.target===$('bar')){ clearTimeout(PT); PT=setTimeout(()=>panned(false),900); } });
+  document.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || e.buttons || ringTurning) return; const b=e.target.closest('.ri'); if(b && b!==at){ mark(null); tip.classList.remove('at-focus'); } });
+  document.addEventListener('pointerdown',e=>{ if(e.target.closest('.ri')!==at) tip.classList.remove('at-focus'); },true);
+  $('bar').addEventListener('click',e=>{ if(!e.target.closest('.tool,.chip')) return; panned(false); footAway(false); },true); }
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
 // "remove the upper left button to toggle the footer." The foot is always there now, and what was remembered is forgotten.)
 try{ localStorage.removeItem('tangent3d.footOffV1'); }catch(_){}
@@ -6251,13 +6277,15 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   // THE NAME FOLLOWS THE FOCUS (6 Dec 2026, Tom: "do the same for 3d", of the games page's "the tooltip should follow the
   // current icen, like draw.html does"): while a ring turns (a drag, the glide after it, the wheel) it says which item stands
   // at its focus, and when it comes to rest; the bar and the foot, which own the popups, say that item's name and let it go.
-  let restT=0;
-  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
-  const rest=ms=>{ clearTimeout(restT); const go=()=>strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); if(ms) restT=setTimeout(go,ms); else go(); };
+  let restT=0, said=false;
+  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) said=ringTurning=true, strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
+  const rest=ms=>{ clearTimeout(restT); const go=()=>{ if(!said) return; said=ringTurning=false; strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); }; if(ms) restT=setTimeout(go,ms); else go(); };
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
-  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input,select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+dAt(e.clientX),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
+  // (a colour's tile is covered by its own picker, and a drag begun on it turned nothing: it is a tile like the rest, a press opens it
+  // and a drag turns the row, 23 Dec 2026; any other field in a ring keeps its press)
+  strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input:not(.tpick),select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+dAt(e.clientX),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
   window.addEventListener('pointermove',e=>{ if(!spin || e.pointerId!==spin.id) return;
     if(e.buttons!==0) spin.sawButtons=true; else if(spin.sawButtons){ endSpin(e,true); return; }
     const dx=e.clientX-spin.x;
@@ -6266,7 +6294,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
       const now=performance.now(), inst=(dv/Math.max(1,now-spin.t))*16; spin.v=spin.v*0.4+inst*0.6; spin.t=now; spin.a=f; spin.moved=now; }
     layout(); announce(); e.preventDefault(); });
   const endSpin=(e,stale)=>{ if(!spin || (e && e.pointerId!==spin.id)) return; const was=spin.active, at=spin, fresh=spin.moved && (performance.now()-spin.moved)<RING_THROW_MS, v=(stale===true && !fresh)?0:spin.v;
-    if(was){ try{ strip.releasePointerCapture(spin.id); }catch(_){} } spin=null; if(was) glide(v); strip.classList.remove('grabbing'); if(!was){ if(at.bare && e && stale!==true) passTapBelow(strip,at.x,at.y); return; }   // never travelled: it was a click, and beside the items the picture's
+    if(was){ try{ strip.releasePointerCapture(spin.id); }catch(_){} } spin=null; if(was) glide(v); strip.classList.remove('grabbing'); if(!was){ rest(); /* a press that caught a glide stopped it */ if(at.bare && e && stale!==true) passTapBelow(strip,at.x,at.y); return; }   // never travelled: it was a click, and beside the items the picture's
     const kill=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; strip.addEventListener('click',kill,{capture:true,once:true}); setTimeout(()=>strip.removeEventListener('click',kill,true),0); };
   window.addEventListener('pointerup',endSpin); window.addEventListener('pointercancel',e=>endSpin(e,true)); window.addEventListener('blur',()=>endSpin(null,true));
   strip.addEventListener('wheel',e=>{ const u={0:1,1:16,2:100}[e.deltaMode]||1, dx=e.deltaX*u, dy=e.deltaY*u, px=(Math.abs(dx)>Math.abs(dy)?dx:dy)*WHEEL_SPIN_GAIN; if(!px || !geo) return;
@@ -6276,7 +6304,7 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   if(typeof ResizeObserver==='function'){ let last=-1; new ResizeObserver(()=>{ const w=strip.clientWidth; if(w && w!==last){ last=w; refresh(); } }).observe(strip); }
   // what the strip holds is drawn again often (a part selected, a tile lit): the ring lays the new items out where the old stood
   new MutationObserver(refresh).observe(strip,{childList:true});
-  return { layout, refresh, focus(i){ if(!items().length) return; stop(); f=i; layout(); },
+  return { layout, refresh, focus(i){ if(!items().length) return; stop(); f=i; layout(); rest(); },
     show(el){ const i=items().indexOf(el); if(i>=0) this.focus(i); },
     get angle(){ return f; }, get flat(){ return !geo; },
     get buttons(){ return chips.slice(); },   // the array of buttons the ring lays out, in order: the physics; the Cauchy is the stage

@@ -1493,6 +1493,37 @@ try {
     { const fo = () => pg.evaluate(() => [__foot.off, getComputedStyle(document.getElementById('foot')).display !== 'none'].join());
       await pg.mouse.click(8, 300); let ft = await fo(); if (ft !== 'true,false') throw new Error('a click on the empty picture did not put the foot away: ' + ft);
       await pg.mouse.click(8, 300); ft = await fo(); if (ft !== 'false,true') throw new Error('a second click did not bring the foot back: ' + ft); }
+    // THE OTHER ROWS GO WHILE THE BAR TURNS, AND A TURNING BAR MARKS THE BUTTON IT IS AT (23 Dec 2026, Tom: "yes" to the same here, of draw's
+    // "when pannimh top toolbar  hide 2nd and bottom toolbars.   when panning any toolbar, show the current butten with tooltiop with a new
+    // background color."): held mid-turn, the bar has hidden both rows and its button and name are one colour that is not gold; let go,
+    // the rows are back and the mark is gone. A row under the bar marks its tile and hides nothing; so does the history, whose pictures are ringed
+    { const turn = async (sel, press) => { const b = await pg.locator(sel).boundingBox(), y = b.y + b.height / 2;
+        await pg.mouse.move(b.x + b.width / 2, y); await pg.mouse.down(); await pg.mouse.move(b.x + b.width / 2 - 90, y, { steps: 6 });
+        await pg.waitForFunction(() => document.querySelector('.ri.at-focus')); await pg.waitForTimeout(250);   // (the colours ease over 150 ms)
+        const r = await pg.evaluate(() => { const up = q => getComputedStyle(document.querySelector(q)).visibility !== 'hidden', m = [...document.querySelectorAll('.ri.at-focus')], b = m[0], inBar = !!b.closest('#bar'), tip = document.getElementById('tileName'), n = tip, bg = e => getComputedStyle(e).backgroundColor;
+          return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
+        await pg.mouse.up(); if (press) await pg.waitForTimeout(100);
+        // (the bar is turned to the button first, which stops its glide as a finger's press does; a click made in code does not)
+        if (press) return pg.evaluate(q => { __ui.show(document.querySelector(q)); const was = document.body.classList.contains('pan-top'); document.querySelector(q).click(); return [was, document.body.classList.contains('pan-top'), __ui.foot].join(); }, press);
+        await pg.waitForFunction(() => !document.body.classList.contains('pan-top') && !document.querySelector('.ri.at-focus')); return r; };
+      const blue = 'rgb(37, 99, 201)';
+      await tap('#pstrip .ptile:nth-child(2)'); await tap('.tool[data-tool="paint"]'); let t = await turn('#bar');
+      if (t.tool || t.foot || t.marks !== 1 || !t.inBar || !t.one || t.blue !== blue || !t.name || t.by > 4) throw new Error('the bar being turned: ' + JSON.stringify(t));
+      const back = await pg.evaluate(() => ['#tstrip', '#pstrip'].map(q => getComputedStyle(document.querySelector(q)).visibility).join()); if (back !== 'visible,visible') throw new Error('the bar let go: ' + back);
+      // (the row is turned by a drag begun on a colour's tile, which its picker covers: it turned nothing until 23 Dec 2026)
+      await pg.evaluate(() => __ui.show(document.querySelector('#tstrip .tpick').closest('.ptile')));
+      t = await turn('#tstrip'); if (!t.tool || !t.foot || t.marks !== 1 || t.inBar || !t.one || t.blue !== blue || !t.name) throw new Error("a tool's row being turned: " + JSON.stringify(t));
+      // while a thrown bar glides under a mouse at rest the mark never leaves the focus for what slides under the mouse
+      await pg.evaluate(() => { window.__lost = 0; window.__seen = 0; const end = () => { document.removeEventListener('ring-rest', end); clearInterval(k); }, k = setInterval(() => { __seen++; if (!document.querySelector('#bar .ri.at-focus')) __lost++; }, 4);
+        document.addEventListener('ring-rest', end); });
+      { const b = await pg.locator('#bar').boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2; await pg.evaluate(() => { __lost = __seen = 0; });
+        await pg.mouse.move(x, y); await pg.mouse.down(); await pg.mouse.move(x - 90, y, { steps: 6 }); await pg.evaluate(() => { __lost = __seen = 0; }); await pg.mouse.up(); }
+      await pg.waitForFunction(() => !document.body.classList.contains('pan-top') && !document.querySelector('.ri.at-focus'));
+      const lost = await pg.evaluate(() => [__lost, __seen]); if (lost[0]) throw new Error('the mark left the focus while the bar glided: ' + lost);
+      const q = await turn('#bar', '#bHist'); if (q !== 'true,false,hist') throw new Error('a button pressed just after a turn: ' + q);
+      await pg.waitForFunction(() => !document.querySelector('.ri.at-focus'));
+      if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name) throw new Error('the history being turned: ' + JSON.stringify(t)); }
+      await tap('.tool[data-tool="hollow"]'); }
     // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
     // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as a scene's tiles do; the library stands under the bar too (Tom, of draw's: "the shapes toolbar should go on top")
     await pg.setViewportSize({ width: 1360, height: 820 });
