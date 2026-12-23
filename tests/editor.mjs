@@ -1513,6 +1513,32 @@ try {
       // (the row is turned by a drag begun on a colour's tile, which its picker covers: it turned nothing until 23 Dec 2026)
       await pg.evaluate(() => __ui.show(document.querySelector('#tstrip .tpick').closest('.ptile')));
       t = await turn('#tstrip'); if (!t.tool || !t.foot || t.marks !== 1 || t.inBar || !t.one || t.blue !== blue || !t.name) throw new Error("a tool's row being turned: " + JSON.stringify(t));
+      // THE MARK AND THE NAME HOLD STILL (23 Dec 2026, Tom, of draw: "the high light and tooltip in the bottom tool bar is not stable, ît
+      // flickers between buttons"): swipe after swipe one way, read frame by frame, there is always one button marked, the name is its
+      // own, and the mark never goes back; and a finger trembling where two are equally near does not pass it between them
+      { const cdpT = await pg.context().newCDPSession(pg), bar = await pg.locator('#tstrip').boundingBox(), y = bar.y + bar.height / 2, mid = bar.x + bar.width / 2;
+        const finger = (type, x) => cdpT.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+        const at = () => pg.evaluate(q => { const m = document.querySelector(q); return m ? String([...m.parentNode.querySelectorAll('.ri')].indexOf(m)) : null; }, '#tstrip .at-focus');
+        await pg.evaluate(([q, tq]) => { window.__seq = []; window.__watch = true;
+          const look = () => { const m = [...document.querySelectorAll(q + ' .at-focus')], tip = document.querySelector(tq), t = m[0];
+            const lit = [...document.querySelectorAll(q + ' .ri')].filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).backgroundColor === 'rgb(37, 99, 201)').length;
+            const own = t ? (t.dataset.name || (t.querySelector('.nm') || {}).textContent || t.dataset.tip || '').trim() : '';
+            if (t || __seq.length) __seq.push([t ? (m => String([...m.parentNode.querySelectorAll('.ri')].indexOf(m)))(t) : null, m.length, lit, !t || (own ? tip.classList.contains('on') && tip.textContent.startsWith(own) : !tip.classList.contains('on'))]);
+            if (__watch) requestAnimationFrame(look); };
+          requestAnimationFrame(look); }, ['#tstrip', '#tileName']);
+        // (the swipes are played inside the page, a move a frame: sent from here, a slow machine's pauses between one touch and the next
+        // made a swipe a press held and then a drag, and what a held press does is another thing. The last one rests before it moves)
+        await pg.evaluate(async ([y, x]) => { const ms = t => new Promise(r => setTimeout(r, t)), frame = () => new Promise(requestAnimationFrame);
+          for (const wait of [0, 0, 150]) { const on = document.elementFromPoint(x, y), say = (type, x) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 77, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+            say('pointerdown', x); if (wait) await ms(wait); for (let k = 1; k <= 8; k++) { say('pointermove', x - k * 16); await frame(); } say('pointerup', x - 128); await ms(100); } }, [y, mid + 90]);
+        const seq = await pg.evaluate(() => { __watch = false; return __seq; }), order = seq.map(f => f[0]).filter((v, k, a) => !k || v !== a[k - 1]);
+        const bad = seq.findIndex(f => f[0] === null || f[1] !== 1 || f[2] !== 1 || !f[3]);
+        if (order.length < 3 || bad >= 0 || new Set(order).size !== order.length) throw new Error('swiped three times the mark went ' + order.join() + (bad >= 0 ? ', and frame ' + bad + ' of ' + seq.length + ' had [mark, marks, lit, its own name] ' + JSON.stringify(seq[bad]) : ''));
+        await finger('touchStart', mid); await finger('touchMove', mid - 14); let x = mid - 14, was = await at();
+        while (x > mid - 150) { await finger('touchMove', --x); const now = await at(); if (now !== was) { was = now; break; } }
+        for (let k = 0; k < 12; k++) { await finger('touchMove', x + (k % 2 ? 0 : 3)); const now = await at(); if (now !== was) throw new Error('a finger trembling between two passed the mark from ' + was + ' to ' + now); }
+        await finger('touchEnd'); }
+      await pg.waitForFunction(() => !document.querySelector('.ri.at-focus'));
       // while a thrown bar glides under a mouse at rest the mark never leaves the focus for what slides under the mouse
       await pg.evaluate(() => { window.__lost = 0; window.__seen = 0; const end = () => { document.removeEventListener('ring-rest', end); clearInterval(k); }, k = setInterval(() => { __seen++; if (!document.querySelector('#bar .ri.at-focus')) __lost++; }, 4);
         document.addEventListener('ring-rest', end); });

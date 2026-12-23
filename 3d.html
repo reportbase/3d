@@ -343,6 +343,7 @@ body .bar.ring.turns,body .foot>.ring.turns{pointer-events:auto}
      focus and its name wear one blue (.at-focus), since gold already says a button is on; one that is on keeps its gold edge. A
      library tile and a history picture are all picture, with no ground to colour, so theirs is a blue ring round it. */
   body.pan-top .foot,body.pan-top .foot *,body.pan-top .panel .sec,body.pan-top .panel .sec *{visibility:hidden!important}
+  .ring.turns .ri{transition:none!important}   /* one item wears it at a time: no fade from the last as it comes to the next (23 Dec 2026) */
   .bar .at-focus.at-focus,.foot .ptile.at-focus.at-focus,#tileName.at-focus{background:var(--focus-bg)!important;color:#fff!important;border-color:var(--focus-line)!important}
   .foot .ptile.pic.at-focus,.foot .hist img.at-focus{border-color:var(--focus-line)!important;box-shadow:0 0 0 4px var(--focus-bg)!important}
   .bar .at-focus.at-focus.on,.foot .ptile.at-focus.at-focus.on,.foot .ptile.at-focus.at-focus.sel{border-color:var(--gold)!important}
@@ -6146,6 +6147,26 @@ let sayName=()=>{}, hushName=()=>{};   // the one popup's, set where it is made 
 // a ring is turning (makeRing sets it): what slides under a mouse at rest is not pointed at, and the name and the mark are the focus's
 // until the ring stops; the browser says "pointer over" for each such button, and they flickered between it and the focus (23 Dec 2026)
 let ringTurning=false;
+// and nothing is once it has stopped, until the mouse moves: a drag let go, and an item come to rest under a still mouse, both read
+// as "pointer over", at the very place the mouse was last seen
+let mouseAt=null; for(const ev of ['pointermove','pointerup']) window.addEventListener(ev,e=>{ if(e.pointerType==='mouse') mouseAt=[e.clientX,e.clientY]; },true);
+const mouseStill=e=>!!document.querySelector('.ri.at-focus') && !!mouseAt && e.clientX===mouseAt[0] && e.clientY===mouseAt[1];
+// A PRESS ON A ROW THAT TURNS SAYS NOTHING UNTIL IT IS NOT A DRAG (23 Dec 2026, Tom, of draw: "the high light and tooltip in the bottom
+// tool bar is not stable, ît flickers between buttons"): each swipe begins with a press on whatever the finger lands on, which took the
+// name from the one at the focus, and the drag then gave it back. The pressed one's name comes when the finger has stayed 0.12 s, or
+// lifts without having moved; it tells of it with 'press-says', which takes the mark off the one at the focus. While the last turn's mark
+// and name are up the press is most likely the next swipe, so they stay up through it ('press-waits') and it has 0.3 s to begin; a press
+// that moved lets them go as a rest does, unless the ring then says the next.
+let pressEnd=()=>{};
+function sayPressed(e,t,say){ pressEnd();
+  const go=()=>{ pressEnd(); document.dispatchEvent(new CustomEvent('press-says',{detail:{item:t}})); say(t); };
+  const ring=t.closest('.turns'); if(!ring) return go();
+  const moved=()=>{ pressEnd(); ring.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); };
+  document.dispatchEvent(new CustomEvent('press-waits'));
+  const x=e.clientX, y=e.clientY, id=e.pointerId, T=setTimeout(go,document.querySelector('.ri.at-focus')?300:120);
+  const mv=v=>{ if(v.pointerId===id && Math.hypot(v.clientX-x,v.clientY-y)>=4) moved(); }, up=v=>{ if(v.pointerId===id) go(); }, no=v=>{ if(v.pointerId===id) moved(); };
+  pressEnd=()=>{ clearTimeout(T); window.removeEventListener('pointermove',mv,true); window.removeEventListener('pointerup',up,true); window.removeEventListener('pointercancel',no,true); pressEnd=()=>{}; };
+  window.addEventListener('pointermove',mv,true); window.addEventListener('pointerup',up,true); window.addEventListener('pointercancel',no,true); }
 { const G={ bScene:'<path d="M3 18l5-8l4 5l3-4l6 7z"/><circle cx="17" cy="6" r="2"/>', bOutline:'<path d="M12 3v18"/><path d="M12 4c5 1 7 5 5 9s-1 6-5 7"/>',
     bSection:'<path d="M12 3l2.6 5.6l6.1.7l-4.5 4.2l1.2 6l-5.4-3l-5.4 3l1.2-6L3.3 9.3l6.1-.7z"/>', bPlace:'<path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/>',
     bHist:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>', bLib:'<path d="M4 5h4v15H4zM10 5h4v15h-4zM16.2 6.2l3.6-1l3 13.6l-3.6 1z"/>', bParts:'<rect x="3" y="8" width="5" height="8" rx="1.5"/><rect x="9.5" y="8" width="5" height="8" rx="1.5"/><rect x="16" y="8" width="5" height="8" rx="1.5"/>', mMove:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
@@ -6163,12 +6184,12 @@ let ringTurning=false;
   // The tiles met the same thing on 1 Dec and say theirs in one popup on the page (#tileName); the bar's are said there too.
   const say=b=>{ if(!b.querySelector('.nm')) return; b.classList.add('say'); sayName(b); };
   const hush=()=>{ const said=document.querySelectorAll('.say'); if(!said.length) return; for(const b of said) b.classList.remove('say'); hushName(); };   // (only what the bar said)
-  $('bar').addEventListener('pointerover',e=>{ if(ringTurning) return; const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
-  $('bar').addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); }); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') say(b); });
+  $('bar').addEventListener('pointerover',e=>{ if(ringTurning || mouseStill(e)) return; const b=e.target.closest('.tool,.chip'); hush(); if(b) say(b); });
+  $('bar').addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); }); $('bar').addEventListener('pointerdown',e=>{ const b=e.target.closest('.tool,.chip'); if(b && e.pointerType!=='mouse') sayPressed(e,b,say); });
   let HT=0; window.addEventListener('pointerup',()=>{ clearTimeout(HT); HT=setTimeout(hush,600); }); $('bar').addEventListener('scroll',hush);
   // the ring turning: the name of the button at its focus, following it, gone 0.9 s after it rests (as draw's)
   $('bar').addEventListener('ring-focus',e=>{ clearTimeout(HT); hush(); say(e.detail.item); });
-  $('bar').addEventListener('ring-rest',()=>{ clearTimeout(HT); HT=setTimeout(hush,900); }); }
+  $('bar').addEventListener('ring-rest',()=>{ clearTimeout(HT); HT=setTimeout(hush,900); }); document.addEventListener('press-waits',()=>clearTimeout(HT)); }
 // THE TILES SAY THEIR NAMES (1 Dec 2026, with THE FOOT, AS DRAW'S IS NOW in the styles): a tile of the foot has no word on its
 // face, so its name is said in a popup over it while the mouse is on it or a finger is held on it (and a moment after it
 // lifts, so a tap shows it): the tile's name, and a dial's value after it in gold. One element on the page, placed from the
@@ -6183,12 +6204,12 @@ let ringTurning=false;
     const r=t.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(innerWidth-w-4,r.left+r.width/2-w/2))+'px'; const cy=r.top+r.height/2, hh=(t.offsetHeight||r.height)/2; tip.style.top=(cy<innerHeight/2?cy+hh+6:Math.max(4,cy-hh-h-6))+'px';   /* the tile's full-size box, as the bar's names; under a tile of the top's row, where over it is the bar */ tip.classList.add('on'); };
   const hush=hushName=after=>{ clearTimeout(T); if(after) T=setTimeout(()=>tip.classList.remove('on'),after); else tip.classList.remove('on'); };
   const foot=$('foot'), NAMED='.ptile,.hist img';   // (the history's pictures too since 23 Dec 2026: a turning row says what it is at, whatever the row)
-  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || ringTurning) return; const t=e.target.closest(NAMED); if(t) say(t); else hush(); });
+  foot.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || ringTurning || mouseStill(e)) return; const t=e.target.closest(NAMED); if(t) say(t); else hush(); });
   foot.addEventListener('pointerleave',()=>{ if(!ringTurning) hush(); });
-  foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest(NAMED); if(t) say(t); },true);
+  foot.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; const t=e.target.closest(NAMED); if(t) sayPressed(e,t,say); },true);
   window.addEventListener('pointerup',e=>{ if(e.pointerType!=='mouse') hush(900); });
   foot.addEventListener('ring-focus',e=>{ const t=e.detail.item; if(t && t.matches(NAMED)) say(t); });   // a ring of tiles turning says the tile at its focus
-  foot.addEventListener('ring-rest',()=>hush(900));
+  foot.addEventListener('ring-rest',()=>hush(900)); document.addEventListener('press-waits',()=>clearTimeout(T));
   window.__tileName=()=>tip.classList.contains('on')?tip.textContent:''; }
 // A TURNING BAR MARKS THE BUTTON IT IS AT, AND THE TOP ONE PUTS THE OTHER ROWS AWAY MEANWHILE (23 Dec 2026; Tom's words are with
 // the styles, at .at-focus). Both go by the two events every ring sends, ring-focus while it moves and ring-rest when it stops,
@@ -6199,8 +6220,9 @@ let ringTurning=false;
   const panned=on=>{ clearTimeout(PT); document.body.classList.toggle('pan-top',on); };
   document.addEventListener('ring-focus',e=>{ mark(e.detail.item); tip.classList.add('at-focus'); if(e.target===$('bar')) panned(true); });
   document.addEventListener('ring-rest',e=>{ clearTimeout(AT); AT=setTimeout(()=>mark(null),900); if(e.target===$('bar')){ clearTimeout(PT); PT=setTimeout(()=>panned(false),900); } });
-  document.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || e.buttons || ringTurning) return; const b=e.target.closest('.ri'); if(b && b!==at){ mark(null); tip.classList.remove('at-focus'); } });
-  document.addEventListener('pointerdown',e=>{ if(e.target.closest('.ri')!==at) tip.classList.remove('at-focus'); },true);
+  document.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse' || e.buttons || ringTurning || mouseStill(e)) return; const b=e.target.closest('.ri'); if(b && b!==at){ mark(null); tip.classList.remove('at-focus'); } });
+  document.addEventListener('press-waits',()=>clearTimeout(AT));
+  document.addEventListener('press-says',e=>{ if(e.detail.item!==at){ mark(null); tip.classList.remove('at-focus'); } else AT=setTimeout(()=>mark(null),900); });
   $('bar').addEventListener('click',e=>{ if(!e.target.closest('.tool,.chip')) return; panned(false); footAway(false); },true); }
 // (THE FOOT IS SHOWN AND HIDDEN stood here, 1 to 6 Dec 2026: a button in the upper left that put the foot away. Tom, 6 Dec:
 // "remove the upper left button to toggle the footer." The foot is always there now, and what was remembered is forgotten.)
@@ -6277,8 +6299,11 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   // THE NAME FOLLOWS THE FOCUS (6 Dec 2026, Tom: "do the same for 3d", of the games page's "the tooltip should follow the
   // current icen, like draw.html does"): while a ring turns (a drag, the glide after it, the wheel) it says which item stands
   // at its focus, and when it comes to rest; the bar and the foot, which own the popups, say that item's name and let it go.
-  let restT=0, said=false;
-  const announce=()=>{ if(!geo) return; const b=items(), it=b[((Math.round(f)%b.length)+b.length)%b.length]; clearTimeout(restT); if(it) said=ringTurning=true, strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
+  // The one named holds until another is plainly nearer (23 Dec 2026, as draw's): a finger resting where two are equally near passed the
+  // name back and forth between them at every tremble, so it is kept until the focus is 0.6 of an item from it.
+  let restT=0, said=false, at=null;
+  const nearest=n=>{ if(at!==null && at<n){ let d=f-at; d-=Math.round(d/n)*n; if(Math.abs(d)<=0.6) return at; } return at=((Math.round(f)%n)+n)%n; };
+  const announce=()=>{ if(!geo) return; const b=items(), it=b[nearest(b.length)]; clearTimeout(restT); if(it) said=ringTurning=true, strip.dispatchEvent(new CustomEvent('ring-focus',{bubbles:true,detail:{item:it}})); };
   const rest=ms=>{ clearTimeout(restT); const go=()=>{ if(!said) return; said=ringTurning=false; strip.dispatchEvent(new CustomEvent('ring-rest',{bubbles:true})); }; if(ms) restT=setTimeout(go,ms); else go(); };
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
