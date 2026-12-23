@@ -1526,7 +1526,11 @@ try {
             if (t || __seq.length) __seq.push([t ? (m => String([...m.parentNode.querySelectorAll('.ri')].indexOf(m)))(t) : null, m.length, lit, !t || (own ? tip.classList.contains('on') && tip.textContent.startsWith(own) : !tip.classList.contains('on'))]);
             if (__watch) requestAnimationFrame(look); };
           requestAnimationFrame(look); }, ['#tstrip', '#tileName']);
-        for (let s = 0; s < 3; s++) { await finger('touchStart', mid + 90); for (let k = 1; k <= 8; k++) { await finger('touchMove', mid + 90 - k * 16); await pg.waitForTimeout(10); } await finger('touchEnd'); await pg.waitForTimeout(150); }
+        // (the swipes are played inside the page, a move a frame: sent from here, a slow machine's pauses between one touch and the next
+        // made a swipe a press held and then a drag, and what a held press does is another thing. The last one rests before it moves)
+        await pg.evaluate(async ([y, x]) => { const ms = t => new Promise(r => setTimeout(r, t)), frame = () => new Promise(requestAnimationFrame);
+          for (const wait of [0, 0, 150]) { const on = document.elementFromPoint(x, y), say = (type, x) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 77, pointerType: 'touch', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+            say('pointerdown', x); if (wait) await ms(wait); for (let k = 1; k <= 8; k++) { say('pointermove', x - k * 16); await frame(); } say('pointerup', x - 128); await ms(100); } }, [y, mid + 90]);
         const seq = await pg.evaluate(() => { __watch = false; return __seq; }), order = seq.map(f => f[0]).filter((v, k, a) => !k || v !== a[k - 1]);
         const bad = seq.findIndex(f => f[0] === null || f[1] !== 1 || f[2] !== 1 || !f[3]);
         if (order.length < 3 || bad >= 0 || new Set(order).size !== order.length) throw new Error('swiped three times the mark went ' + order.join() + (bad >= 0 ? ', and frame ' + bad + ' of ' + seq.length + ' had [mark, marks, lit, its own name] ' + JSON.stringify(seq[bad]) : ''));
