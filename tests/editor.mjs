@@ -287,7 +287,11 @@ try {
     if (!/#meta exact:polygon/.test(d.text) || !/#meta corners:/.test(d.text) || !/#meta leafsum:/.test(d.text) || !/#meta smooth:4/.test(d.text)) throw new Error('the .tvf for draw lacks the corners: ' + d.text.slice(0, 200));
     const back = await ev(t => { __studio.useCurveText(t, 'section', 'back.tvf'); const p = __studio.S.parts.find(q => q.id === __studio.S.sel); return [p.section.type, p.section.corners.x.length, (p.section.corners.smooth || [])[4]]; }, d.text);
     if (back[0] !== 'corners' || back[1] !== 10 || back[2] !== 1) throw new Error('the section did not come back from its .tvf with its corners: ' + back);
-    // the same file with a leaf edited elsewhere: the leaves win, a drawn section
+    // the same shape as draw saves it since 25 Dec 2026, by its corners alone (TVF §2.9): no rows, and a header of 0
+    const bare = d.text.replace(/^TVF \d+ /m, 'TVF 0 ').replace(/#meta leafsum:.*\n/, '').replace(/^-?\d+ -?[\d.].*\n?/mg, '');
+    const alone = await ev(t => { __studio.useCurveText(t, 'section', 'alone.tvf'); const p = __studio.S.parts.find(q => q.id === __studio.S.sel); return [p.section.type, p.section.corners.x.length, (p.section.corners.smooth || [])[4]]; }, bare);
+    if (!/^TVF 0 1 2$/m.test(bare) || JSON.stringify(alone) !== JSON.stringify(back)) throw new Error('a .tvf with no leaves did not come in by its corners: ' + alone);
+    // the first file with a leaf edited elsewhere: the leaves win, a drawn section
     const lv = await ev(t => { __studio.useCurveText(t, 'section', 'edited.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).section.type; }, d.text.split('\n').map((l, k, a) => k === a.findIndex(x => /^0 /.test(x)) ? l.split(' ').map((w, i) => i === 3 ? String(+w + 5) : w).join(' ') : l).join('\n'));
     if (lv !== 'custom') throw new Error('a .tvf whose leaves were edited elsewhere still came in as corners: ' + lv);
   });
@@ -364,6 +368,10 @@ try {
     if ((d.text.match(/^TVF /mg) || []).length !== 2 || (d.text.match(/#meta holes:/g) || []).length !== 2 || !/#meta leafsum:/.test(d.text)) throw new Error('the .tvf for draw lacks its shapes or holes: ' + d.text.slice(0, 160));
     const back = await ev(t => { __studio.useCurveText(t, 'extrude', 'back.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions.map(g => [g.outer.x.length, g.holes.length]); }, d.text);
     if (JSON.stringify(back) !== '[[4,1],[4,1]]') throw new Error('the drawing did not come back from its .tvf: ' + JSON.stringify(back));
+    // and as draw saves it, by its corners alone
+    const bare = d.text.replace(/^TVF \d+ /mg, 'TVF 0 ').replace(/#meta leafsum:.*\n/g, '').replace(/^-?\d+ -?[\d.].*\n?/mg, '');
+    const alone = await ev(t => { __studio.useCurveText(t, 'extrude', 'alone.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions.map(g => [g.outer.x.length, g.holes.length]); }, bare);
+    if (JSON.stringify(alone) !== '[[4,1],[4,1]]') throw new Error('the drawing did not come in from a .tvf with no leaves: ' + JSON.stringify(alone));
     // a corner dragged moves it; sculpting is not offered
     const before = await ev(() => JSON.stringify(__studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions[0].outer.x));
     const el = await page.$('#section .cpt[data-x="0.0.1"]'); await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox();

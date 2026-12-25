@@ -19,7 +19,9 @@ Moved here from `CLAUDE.md` (12 Nov 2026), unchanged: the dated notes of what wa
   `#meta ends:mirror` or `ends:chord` since 25 Dec 2026, TVF §2.11, comes from the reader as its leaves and their
   mirror image, out and back over itself: it has no inside, so it is no use as a section or an extrusion, and the
   studio takes it for a line of no width. A `.tvf` whose header has miscounted its leaves is read by its rows where
-  x and y agree, and refused where they do not, TVF §2.1. An SVG's scripts, handlers and HTML are taken out before it is
+  x and y agree, and refused where they do not, TVF §2.1. Since the same day draw saves a shape with corners by its
+  corners alone, `TVF 0 1 2` and no rows, TVF §2.9: `tvfStructure` takes the corners as before, and the reader makes
+  leaves from them, `tvfLeavesOf`, for what goes by leaves. The studio still writes both, which draw still opens. An SVG's scripts, handlers and HTML are taken out before it is
   put in the page to be measured: `svgInert`, copied with draw's importer and used in `svgRings` too. Both 25 Dec 2026.)
   An outline point `[h, r, 1]` is
   sharp (`outlineAt` leaves it straight toward each neighbour). The mesh puts a column on each sharp
