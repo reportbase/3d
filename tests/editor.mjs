@@ -348,6 +348,10 @@ try {
     const first = await ev(() => { const p = __studio.S.parts.find(q => q.id === __studio.S.sel), g = p.mesh.geometry; g.computeBoundingBox(); const b = g.boundingBox;
       return { ext: !!p.extrude, box: [b.min.x, b.min.y, b.max.x, b.max.y].map(v => +v.toFixed(4)) }; });
     if (!first.ext || first.box.join() !== '-0.5,0,0.5,1') throw new Error('the extruded frame is not a unit drawing pushed up: ' + JSON.stringify(first));
+    // a shape used again is a shape wherever it is drawn, its corners its own: a square twice, and an L from a symbol, fitted to its size
+    const used = await ev(t => { __studio.useCurveText(t, 'extrude', 'used.svg'); return __studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions.map(g => [g.outer.x.length, Math.min(...g.outer.x).toFixed(3), Math.max(...g.outer.x).toFixed(3)].join(' ')).join(', '); },
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 20"><defs><path id="q" d="M0 0H10V10H0Z"/><symbol id="l" viewBox="0 0 2 2"><path d="M0 0H2V1H1V2H0Z"/></symbol></defs><use href="#q"/><use href="#q" x="20"/><use href="#l" x="40" width="20" height="20"/><foreignObject width="1" height="1"/></svg>');
+    if (used !== '4 -0.500 -0.333, 4 -0.167 0.000, 6 0.167 0.500') throw new Error('shapes used again: ' + used);
     // a square with a square hole (one compound path) and a ring of two curves
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><path fill-rule="evenodd" d="M10 10 H90 V90 H10 Z M30 30 V70 H70 V30 Z"/>'
       + '<circle cx="150" cy="50" r="40"/><path d="M135 50 C135 30 165 30 165 50 C165 70 135 70 135 50 Z"/></svg>';
