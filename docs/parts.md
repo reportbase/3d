@@ -15,7 +15,10 @@ Moved here from `CLAUDE.md` (12 Nov 2026), unchanged: the dated notes of what wa
   reaching 1), read by `EXS` (draw's outline rules written again: they are not a copied block, so
   keep them agreeing with draw's `edgeCtrl`, `cornerArc`, `smoothTangent`). It comes from a draw
   `.tvf` carrying TVF §2.9's structure (`tvfStructure`, with the `leafsum` check) or an SVG's
-  lines and cubics (`svgRings`), when the shape has a sharp corner. An outline point `[h, r, 1]` is
+  lines and cubics (`svgRings`), when the shape has a sharp corner. (An open curve, a `.tvf` tagged
+  `#meta ends:mirror` or `ends:chord` since 25 Dec 2026, TVF §2.11, comes from the reader as its leaves and their
+  mirror image, out and back over itself: it has no inside, so it is no use as a section or an extrusion, and the
+  studio takes it for a line of no width.) An outline point `[h, r, 1]` is
   sharp (`outlineAt` leaves it straight toward each neighbour). The mesh puts a column on each sharp
   section corner (and a flat-sided polygon's) and a ring on each sharp outline point, twice
   (`meshThetas`, `meshHeights`), so its faces shade apart: code that indexes a part's mesh must use
