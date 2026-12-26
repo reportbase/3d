@@ -291,6 +291,11 @@ try {
     const bare = d.text.replace(/^TVF \d+ /m, 'TVF 0 ').replace(/#meta leafsum:.*\n/, '').replace(/^-?\d+ -?[\d.].*\n?/mg, '');
     const alone = await ev(t => { __studio.useCurveText(t, 'section', 'alone.tvf'); const p = __studio.S.parts.find(q => q.id === __studio.S.sel); return [p.section.type, p.section.corners.x.length, (p.section.corners.smooth || [])[4]]; }, bare);
     if (!/^TVF 0 1 2$/m.test(bare) || JSON.stringify(alone) !== JSON.stringify(back)) throw new Error('a .tvf with no leaves did not come in by its corners: ' + alone);
+    // and as draw saves it with leaves pushed (26 Dec 2026), here all of them to the side: by its leaves, which have the push; a tag that says no push leaves it its corners
+    const push = await ev(t => { const reach = E => Math.max(...E.outer.x), w = reach(__studio.regionsFromText(t)[0]), put = l => t.replace(/^(TVF 0 .*\n)/m, '$1#meta push:' + l + '\n');
+      return [put('0' + ` ${w} 0`.repeat(256)), put('x 1 1, 3 1')].map(T => { __studio.useCurveText(T, 'section', 'pushed.tvf');
+        return [__studio.S.parts.find(q => q.id === __studio.S.sel).section.type, reach(__studio.regionsFromText(T)[0]) > 1.9 * w].join(); }).join(' '); }, bare);
+    if (push !== 'custom,true corners,false') throw new Error('a .tvf with leaves pushed came in as ' + push);
     // the first file with a leaf edited elsewhere: the leaves win, a drawn section
     const lv = await ev(t => { __studio.useCurveText(t, 'section', 'edited.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).section.type; }, d.text.split('\n').map((l, k, a) => k === a.findIndex(x => /^0 /.test(x)) ? l.split(' ').map((w, i) => i === 3 ? String(+w + 5) : w).join(' ') : l).join('\n'));
     if (lv !== 'custom') throw new Error('a .tvf whose leaves were edited elsewhere still came in as corners: ' + lv);
@@ -1513,7 +1518,7 @@ try {
         await pg.mouse.move(b.x + b.width / 2, y); await pg.mouse.down(); await pg.mouse.move(b.x + b.width / 2 - 90, y, { steps: 6 });
         await pg.waitForFunction(() => document.querySelector('.ri.at-focus')); await pg.waitForTimeout(250);   // (the colours ease over 150 ms)
         const r = await pg.evaluate(() => { const up = q => getComputedStyle(document.querySelector(q)).visibility !== 'hidden', m = [...document.querySelectorAll('.ri.at-focus')], b = m[0], inBar = !!b.closest('#bar'), tip = document.getElementById('tileName'), n = tip, bg = e => getComputedStyle(e).backgroundColor;
-          return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
+          return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), held: !!document.querySelector('.ring.grabbing'), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
         await pg.mouse.up(); if (press) await pg.waitForTimeout(100);
         // (the bar is turned to the button first, which stops its glide as a finger's press does; a click made in code does not)
         if (press) return pg.evaluate(q => { __ui.show(document.querySelector(q)); const was = document.body.classList.contains('pan-top'); document.querySelector(q).click(); return [was, document.body.classList.contains('pan-top'), __ui.foot].join(); }, press);
@@ -1560,7 +1565,8 @@ try {
       const lost = await pg.evaluate(() => [__lost, __seen]); if (lost[0]) throw new Error('the mark left the focus while the bar glided: ' + lost);
       const q = await turn('#bar', '#bHist'); if (q !== 'true,false,hist') throw new Error('a button pressed just after a turn: ' + q);
       await pg.waitForFunction(() => !document.querySelector('.ri.at-focus'));
-      if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name) throw new Error('the history being turned: ' + JSON.stringify(t)); }
+      // (held: until 26 Dec 2026 the browser took a drag begun on one of its pictures for its own, and the row, let go, slid on by itself)
+      if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name || !t.held) throw new Error('the history being turned: ' + JSON.stringify(t)); }
       await tap('.tool[data-tool="hollow"]'); }
     // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
     // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as a scene's tiles do; the library stands under the bar too (Tom, of draw's: "the shapes toolbar should go on top")

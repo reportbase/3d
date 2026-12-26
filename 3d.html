@@ -4632,6 +4632,15 @@ const REF_SAMPLES = 768;   // draw.html's reference sample count, which the impo
                 x[k] = P[i][0] + (P[i + 1][0] - P[i][0]) * f;
                 y[k] = P[i][1] + (P[i + 1][1] - P[i][1]) * f;
             }
+            // the leaves that were pushed, "k dx dy dx dy …" for each run of them from the k-th on: how far off those places
+            for (const part of (open ? '' : meta.push || '').split(',')) {
+                const w = nums(part),
+                    ok = w.length % 2 && w[0] >= 0 && w[0] % 1 === 0 && w.every(Number.isFinite);
+                for (let i = 1; ok && i < w.length; i += 2) {
+                    x[(w[0] + (i - 1) / 2) % N] += w[i];
+                    y[(w[0] + (i - 1) / 2) % N] += w[i + 1];
+                }
+            }
             return { x, y };
         }
 
@@ -5530,7 +5539,9 @@ function cornersFromSection(p){ const s=p.section, n=s.type==='polygon'?s.n:4;
 /* THE SHAPE AS DRAWN, FROM A .tvf (TVF §2.9). One entry per curve parseTvfText returns, in its
    order: {x, y, round, smooth, ctrl} or null. Read here, beside parseTvfText (a copy from draw,
    left unchanged), from the same blocks: a header, its #meta lines, then its rows. A shape whose
-   leaves no longer give the leafsum written with it was edited elsewhere: its leaves win. Lines
+   leaves no longer give the leafsum written with it was edited elsewhere: its leaves win. So do
+   those of a shape draw saved with some of them pushed (#meta push, 26 Dec 2026): its corners are
+   the shape as it was before, and only its leaves, as the reader makes them, have the push. Lines
    (exact:line) and holes have no place in a section, which is one closed ring; holes are
    reported in tvfStructure.holes. */
 function tvfStructure(text){ const out=[], lines=text.split(/\r?\n/); tvfStructure.holes=0; tvfStructure.edited=0;
@@ -5538,7 +5549,8 @@ function tvfStructure(text){ const out=[], lines=text.split(/\r?\n/); tvfStructu
   for(let i=0;i<lines.length;i++){ const hm=lines[i].trim().match(/^TVF\s+(\d+)\s+(\d+)\s+(\d+)\s*$/); if(!hm) continue;
     const meta={}; let j=i+1; while(j<lines.length&&lines[j].trim().startsWith('#meta')){ const t=lines[j].trim().slice(5).trim(), c=t.indexOf(':'); if(c>0) meta[t.slice(0,c).trim()]=t.slice(c+1).trim(); j++; }
     const H=+hm[2]; let info=null;
-    if(H===1&&meta.exact==='polygon'&&meta.corners){
+    const pushed=+hm[1]===0&&!meta.holes&&(meta.push||'').split(',').some(part=>{ const w=nums(part); return w.length>2&&w.length%2===1&&Number.isInteger(w[0])&&w[0]>=0&&w.every(Number.isFinite); });
+    if(H===1&&meta.exact==='polygon'&&meta.corners&&!pushed){
       let ok=true;
       if(meta.leafsum){ const rows=[]; for(let r=j;r<lines.length&&rows.length<2;r++){ const t=lines[r].trim(); if(!t) continue; if(t.startsWith('#')||/^TVF\s/.test(t)) break; rows.push(nums(t).slice(1)); }
         ok=rows.length===2&&leafSumMatches(meta.leafsum,rows[0],rows[1]); if(!ok) tvfStructure.edited++; }
@@ -6521,6 +6533,9 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
+  // (a picture is a thing the browser drags by itself: a mouse's drag begun on one of the history's was taken over by that, which cancels
+  // the pointer, so the row was let go at the first move and slid off on its own, 26 Dec 2026)
+  strip.addEventListener('dragstart',e=>e.preventDefault());
   // (a colour's tile is covered by its own picker, and a drag begun on it turned nothing: it is a tile like the rest, a press opens it
   // and a drag turns the row, 23 Dec 2026; any other field in a ring keeps its press)
   strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input:not(.tpick),select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+dAt(e.clientX),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });
