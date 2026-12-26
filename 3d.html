@@ -6533,6 +6533,9 @@ function makeRing(strip,sel,GAP=16,live=()=>true){ if(!strip) return null; strip
   const glide=v=>{ stop(); vel=Math.max(-RING_V_MAX,Math.min(RING_V_MAX,v||0)); if(!isFinite(vel) || Math.abs(vel)<RING_V_MIN){ vel=0; rest(); return; }
     const step=()=>{ f+=vel; layout(); announce(); vel*=RING_FRICTION; if(Math.abs(vel)<RING_V_MIN){ raf=0; vel=0; rest(); return; } raf=requestAnimationFrame(step); };
     raf=requestAnimationFrame(step); };
+  // (a picture is a thing the browser drags by itself: a mouse's drag begun on one of the history's was taken over by that, which cancels
+  // the pointer, so the row was let go at the first move and slid off on its own, 26 Dec 2026)
+  strip.addEventListener('dragstart',e=>e.preventDefault());
   // (a colour's tile is covered by its own picker, and a drag begun on it turned nothing: it is a tile like the rest, a press opens it
   // and a drag turns the row, 23 Dec 2026; any other field in a ring keeps its press)
   strip.addEventListener('pointerdown',e=>{ stop(); if(e.button!==0 || e.target.closest('input:not(.tpick),select,textarea')) return; spin={x:e.clientX,y:e.clientY,bare:e.target===strip,i0:f+dAt(e.clientX),id:e.pointerId,active:false,t:performance.now(),a:f,v:0}; });

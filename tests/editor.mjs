@@ -1518,7 +1518,7 @@ try {
         await pg.mouse.move(b.x + b.width / 2, y); await pg.mouse.down(); await pg.mouse.move(b.x + b.width / 2 - 90, y, { steps: 6 });
         await pg.waitForFunction(() => document.querySelector('.ri.at-focus')); await pg.waitForTimeout(250);   // (the colours ease over 150 ms)
         const r = await pg.evaluate(() => { const up = q => getComputedStyle(document.querySelector(q)).visibility !== 'hidden', m = [...document.querySelectorAll('.ri.at-focus')], b = m[0], inBar = !!b.closest('#bar'), tip = document.getElementById('tileName'), n = tip, bg = e => getComputedStyle(e).backgroundColor;
-          return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
+          return { tool: up('#tstrip'), foot: up('#pstrip'), marks: m.length, inBar, one: bg(b) === bg(n), blue: bg(n), ring: getComputedStyle(b).boxShadow, name: __tileName(), held: !!document.querySelector('.ring.grabbing'), by: Math.abs((n.getBoundingClientRect().left + n.getBoundingClientRect().right - b.getBoundingClientRect().left - b.getBoundingClientRect().right) / 2) }; });
         await pg.mouse.up(); if (press) await pg.waitForTimeout(100);
         // (the bar is turned to the button first, which stops its glide as a finger's press does; a click made in code does not)
         if (press) return pg.evaluate(q => { __ui.show(document.querySelector(q)); const was = document.body.classList.contains('pan-top'); document.querySelector(q).click(); return [was, document.body.classList.contains('pan-top'), __ui.foot].join(); }, press);
@@ -1565,7 +1565,8 @@ try {
       const lost = await pg.evaluate(() => [__lost, __seen]); if (lost[0]) throw new Error('the mark left the focus while the bar glided: ' + lost);
       const q = await turn('#bar', '#bHist'); if (q !== 'true,false,hist') throw new Error('a button pressed just after a turn: ' + q);
       await pg.waitForFunction(() => !document.querySelector('.ri.at-focus'));
-      if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name) throw new Error('the history being turned: ' + JSON.stringify(t)); }
+      // (held: until 26 Dec 2026 the browser took a drag begun on one of its pictures for its own, and the row, let go, slid on by itself)
+      if (await pg.evaluate(() => !__ui.rings.hist.flat)) { t = await turn('#hist'); if (t.marks !== 1 || !t.ring.includes(blue) || !t.name || !t.held) throw new Error('the history being turned: ' + JSON.stringify(t)); }
       await tap('.tool[data-tool="hollow"]'); }
     // A TOOL'S VALUES ARE THE TOP'S SECOND ROW (22 Dec 2026, Tom: "do the same for 3d"): a tool's tiles stand under the bar, its
     // dial and its sheet under them, the name under a tile; the parts keep the foot and stay shown with it, as a scene's tiles do; the library stands under the bar too (Tom, of draw's: "the shapes toolbar should go on top")
