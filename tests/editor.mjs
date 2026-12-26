@@ -291,6 +291,11 @@ try {
     const bare = d.text.replace(/^TVF \d+ /m, 'TVF 0 ').replace(/#meta leafsum:.*\n/, '').replace(/^-?\d+ -?[\d.].*\n?/mg, '');
     const alone = await ev(t => { __studio.useCurveText(t, 'section', 'alone.tvf'); const p = __studio.S.parts.find(q => q.id === __studio.S.sel); return [p.section.type, p.section.corners.x.length, (p.section.corners.smooth || [])[4]]; }, bare);
     if (!/^TVF 0 1 2$/m.test(bare) || JSON.stringify(alone) !== JSON.stringify(back)) throw new Error('a .tvf with no leaves did not come in by its corners: ' + alone);
+    // and as draw saves it with leaves pushed (26 Dec 2026), here all of them to the side: by its leaves, which have the push; a tag that says no push leaves it its corners
+    const push = await ev(t => { const reach = E => Math.max(...E.outer.x), w = reach(__studio.regionsFromText(t)[0]), put = l => t.replace(/^(TVF 0 .*\n)/m, '$1#meta push:' + l + '\n');
+      return [put('0' + ` ${w} 0`.repeat(256)), put('x 1 1, 3 1')].map(T => { __studio.useCurveText(T, 'section', 'pushed.tvf');
+        return [__studio.S.parts.find(q => q.id === __studio.S.sel).section.type, reach(__studio.regionsFromText(T)[0]) > 1.9 * w].join(); }).join(' '); }, bare);
+    if (push !== 'custom,true corners,false') throw new Error('a .tvf with leaves pushed came in as ' + push);
     // the first file with a leaf edited elsewhere: the leaves win, a drawn section
     const lv = await ev(t => { __studio.useCurveText(t, 'section', 'edited.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).section.type; }, d.text.split('\n').map((l, k, a) => k === a.findIndex(x => /^0 /.test(x)) ? l.split(' ').map((w, i) => i === 3 ? String(+w + 5) : w).join(' ') : l).join('\n'));
     if (lv !== 'custom') throw new Error('a .tvf whose leaves were edited elsewhere still came in as corners: ' + lv);
