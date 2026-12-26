@@ -5543,18 +5543,57 @@ function cornersFromSection(p){ const s=p.section, n=s.type==='polygon'?s.n:4;
 /* THE SHAPE AS DRAWN, FROM A .tvf (TVF §2.9). One entry per curve parseTvfText returns, in its
    order: {x, y, round, smooth, ctrl} or null. Read here, beside parseTvfText (a copy from draw,
    left unchanged), from the same blocks: a header, its #meta lines, then its rows. A shape whose
-   leaves no longer give the leafsum written with it was edited elsewhere: its leaves win. So do
-   those of a shape draw saved with some of them pushed (#meta push, 26 Dec 2026): its corners are
-   the shape as it was before, and only its leaves, as the reader makes them, have the push. Lines
+   leaves no longer give the leafsum written with it was edited elsewhere: its leaves win. One
+   that draw saved with leaves pushed (#meta push, and holepush for its holes, 26 Dec 2026) has
+   its corners as they were before, and is given here as it is with the push (pushedRing). Lines
    (exact:line) and holes have no place in a section, which is one closed ring; holes are
    reported in tvfStructure.holes. */
+/* A ring with leaves pushed, as draw shows it (its pushedLine): as drawn between two leaves that
+   stayed in their places, and elsewhere a curve from leaf to leaf, which at a pushed leaf goes the
+   way of the leaves either side of it and at one that stayed the way the ring does. So the corners
+   nobody pushed stay corners. E is the ring as drawn, `tags` the #meta tags it has as a shape of
+   its own (corners, radii, smooth, curves, push, leafcount): the reader makes its leaves from them.
+   Where the leaves run smoothly one curve is laid over 2, 4 or 8 of them, if it keeps within a
+   2000th of the ring's size of the curves it stands for; a rounded corner comes out as its curve. */
+function pushedRing(E,tags){ const L=tvfLeavesOf(tags), B=L&&tvfLeavesOf(Object.assign({},tags,{push:''})); if(!L) return E;
+  const N=L.x.length, up=k=>L.x[k%N]!==B.x[k%N]||L.y[k%N]!==B.y[k%N], moved=k=>up(k)||up(k+1), at=k=>[L.x[(k+N)%N],L.y[(k+N)%N]], mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  if(!Array.from(L.x,(_,k)=>k).some(up)) return E;
+  // the ring as cubics from corner to corner, q its four points; a straight edge keeps that it is one
+  const n=E.x.length, G=E.x.map((_,k)=>EXS.arc(E,k)), pt=k=>[E.x[k],E.y[k]], P=[];
+  const put=(a,c,b,sm)=>P.push({q:c?[a,[c[0],c[1]],[c[2],c[3]],b]:[a,mix(a,b,1/3),mix(a,b,2/3),b],line:!c,sm});
+  const round=g=>{ const a0=Math.atan2(g.t1y-g.cy,g.t1x-g.cx); let d=Math.atan2(g.t2y-g.cy,g.t2x-g.cx)-a0; d-=TAU*Math.round(d/TAU);
+    const h=4/3*Math.tan(d/16)*g.r, on=i=>i===0?[g.t1x,g.t1y]:i===4?[g.t2x,g.t2y]:[g.cx+g.r*Math.cos(a0+d*i/4),g.cy+g.r*Math.sin(a0+d*i/4)];
+    for(let i=0;i<4;i++){ const a=on(i), b=on(i+1), u=a0+d*i/4, w=a0+d*(i+1)/4; put(a,[a[0]-h*Math.sin(u),a[1]+h*Math.cos(u),b[0]+h*Math.sin(w),b[1]-h*Math.cos(w)],b,i<3?1:0); } };   // (smooth only between curves: a smooth corner bends the edges it has)
+  const start=G[0]?mix(pt(n-1),pt(0),0.5):pt(0); let from=start;   // where the reader's first leaf is
+  for(let k=0;k<n;k++){ if(G[k]){ put(from,null,[G[k].t1x,G[k].t1y],0); round(G[k]); from=[G[k].t2x,G[k].t2y]; }
+    const b=(k+1)%n; if(b===0&&G[0]){ put(from,null,start,0); break; } if(G[b]) continue;
+    put(from,EXS.edge(E,k,b),pt(b),EXS.sm(E,b)?1:0); from=pt(b); }
+  // a point of a cubic, and the part of one from t to u, by its polar form
+  const polar=(q,a,b,c)=>{ const u=mix(q[0],q[1],a), v=mix(q[1],q[2],a), w=mix(q[2],q[3],a); return mix(mix(u,v,b),mix(v,w,b),c); }, on=(q,t)=>polar(q,t,t,t), part=(q,t,u)=>[on(q,t),polar(q,t,t,u),polar(q,t,u,u),on(q,u)];
+  let len=0; for(const p of P){ p.s=[len]; for(let i=1;i<=32;i++){ const a=on(p.q,(i-1)/32), b=on(p.q,i/32); p.s.push(len+=Math.hypot(b[0]-a[0],b[1]-a[1])); } }
+  // where leaf v lies: [the piece, how far along it]
+  const find=v=>{ const d=((v%N)+N)%N/N*len; let i=0; while(i<P.length-1&&P[i].s[32]<=d) i++; const s=P[i].s; let j=0; while(j<31&&s[j+1]<d) j++; return [i,s[j+1]>s[j]?clamp((j+(d-s[j])/(s[j+1]-s[j]))/32,0,1):1]; };
+  // the way the curve goes at leaf k, a leaf's worth, on the side it is seen from
+  const way=(k,side)=>{ if(up(k+N)){ const a=at(k-1), b=at(k+1); return [(b[0]-a[0])/2,(b[1]-a[1])/2]; } const h=side*1e-3, [a,b]=[k,k+h].map(v=>{ const [i,t]=find(v); return on(P[i].q,t); }); return [(b[0]-a[0])/h,(b[1]-a[1])/h]; };
+  const span=(k,m)=>{ const a=at(k), b=at(k+m), u=way(k,1), w=way(k+m,-1), f=m/3; return [a,[a[0]+u[0]*f,a[1]+u[1]*f],[b[0]-w[0]*f,b[1]-w[1]*f],b]; };
+  const X=Array.from(L.x), Y=Array.from(L.y), near=Math.max(Math.max(...X)-Math.min(...X),Math.max(...Y)-Math.min(...Y))/2000;
+  let k0=0; while(k0<N&&!(moved(k0)&&!moved(k0+N-1))) k0++; k0%=N;   // from where a push starts, or anywhere when nothing stayed
+  const R={x:[at(k0)[0]],y:[at(k0)[1]],round:null,smooth:[0],ctrl:[]}, to=(q,line,sm)=>{ R.ctrl.push(line?null:[...q[1],...q[2]]); R.x.push(q[3][0]); R.y.push(q[3][1]); R.smooth.push(sm); };
+  for(let k=k0;k<k0+N;){
+    if(moved(k)){ let m=8; for(;m>1;m/=2){ let ok=k+m<=k0+N; for(let i=0;ok&&i<m;i++) ok=moved(k+i)&&(i===0||up(k+i)); if(!ok) continue;
+        const q=span(k,m); for(let i=1;ok&&i<2*m;i++){ const a=on(q,i/m/2), b=i%2?on(span(k+(i-1)/2,1),0.5):at(k+i/2); ok=Math.hypot(a[0]-b[0],a[1]-b[1])<near; } if(ok) break; }
+      k+=m; to(span(k-m,m),false,up(k)?1:0); continue; }
+    let j=k; while(j<k0+N&&!moved(j)) j++;
+    let [i,t]=find(k); const [e,u]=find(j); for(let go=0;go<=P.length;go++,i=(i+1)%P.length,t=0){ const last=i===e&&(go>0||u>=t), w=last?u:1, p=P[i]; if(w-t>1e-9&&p.s[32]>p.s[0]) to(part(p.q,t,w),p.line,w===1?p.sm:0); if(last) break; }
+    k=j; }
+  R.x.pop(); R.y.pop(); R.smooth[0]=R.smooth.pop(); return R; }
 function tvfStructure(text){ const out=[], lines=text.split(/\r?\n/); tvfStructure.holes=0; tvfStructure.edited=0;
   const nums=s=>String(s||'').trim().split(/\s+/).filter(Boolean).map(Number);
   for(let i=0;i<lines.length;i++){ const hm=lines[i].trim().match(/^TVF\s+(\d+)\s+(\d+)\s+(\d+)\s*$/); if(!hm) continue;
     const meta={}; let j=i+1; while(j<lines.length&&lines[j].trim().startsWith('#meta')){ const t=lines[j].trim().slice(5).trim(), c=t.indexOf(':'); if(c>0) meta[t.slice(0,c).trim()]=t.slice(c+1).trim(); j++; }
     const H=+hm[2]; let info=null;
-    const pushed=+hm[1]===0&&!meta.holes&&(meta.push||'').split(',').some(part=>{ const w=nums(part); return w.length>2&&w.length%2===1&&Number.isInteger(w[0])&&w[0]>=0&&w.every(Number.isFinite); });
-    if(H===1&&meta.exact==='polygon'&&meta.corners&&!pushed){
+    const bare=+hm[1]===0;   // no rows: the leaves pushed are said beside the corners
+    if(H===1&&meta.exact==='polygon'&&meta.corners){
       let ok=true;
       if(meta.leafsum){ const rows=[]; for(let r=j;r<lines.length&&rows.length<2;r++){ const t=lines[r].trim(); if(!t) continue; if(t.startsWith('#')||/^TVF\s/.test(t)) break; rows.push(nums(t).slice(1)); }
         ok=rows.length===2&&leafSumMatches(meta.leafsum,rows[0],rows[1]); if(!ok) tvfStructure.edited++; }
@@ -5566,13 +5605,14 @@ function tvfStructure(text){ const out=[], lines=text.split(/\r?\n/); tvfStructu
         if(meta.curves){ const C=new Array(n).fill(null); for(const part of meta.curves.split(',')){ const w=nums(part); if(w.length===5&&Number.isInteger(w[0])&&w[0]>=0&&w[0]<n&&w.slice(1).every(Number.isFinite)) C[w[0]]=w.slice(1); }
           if(C.some(Boolean)) E.ctrl=C; }
         if(meta.holes){ tvfStructure.holes++;   // its holes, ring by ring (for an extruded part; a section leaves them out)
-          const hs=meta.holes.split('|'), hm=(meta.holesmooth||'').split('|'), hc=(meta.holecurves||'').split('|');
+          const hs=meta.holes.split('|'), hm=(meta.holesmooth||'').split('|'), hc=(meta.holecurves||'').split('|'), hp=(meta.holepush||'').split('|'), hn=nums(meta.holeleafcount);
           E.holes=hs.map((part,hi)=>{ const w=nums(part), m=w.length/2; if(w.length%2||m<2||!w.every(Number.isFinite)) return null;   // two corners will do when their edges are curves
             const H={x:[],y:[],round:null,smooth:null,ctrl:null}; for(let k=0;k<m;k++){ H.x.push(w[2*k]); H.y.push(w[2*k+1]); }
             const q=nums(hm[hi]).filter(k=>Number.isInteger(k)&&k>=0&&k<m); if(q.length){ H.smooth=new Array(m).fill(0); for(const k of q) H.smooth[k]=1; }
             const C=new Array(m).fill(null); for(const pc of (hc[hi]||'').split(',')){ const w2=nums(pc); if(w2.length===5&&Number.isInteger(w2[0])&&w2[0]>=0&&w2[0]<m&&w2.slice(1).every(Number.isFinite)) C[w2[0]]=w2.slice(1); }
-            if(C.some(Boolean)) H.ctrl=C; return m>=3||H.ctrl?H:null; }).filter(Boolean); }
-        info=E; } }
+            if(C.some(Boolean)) H.ctrl=C; if(m<3&&!H.ctrl) return null;
+            return bare&&hp[hi]?pushedRing(H,{exact:'polygon',corners:part,smooth:hm[hi],curves:hc[hi],push:hp[hi],leafcount:hn[hi]||meta.leafcount}):H; }).filter(Boolean); }
+        info=bare&&meta.push?Object.assign(pushedRing(E,meta),{holes:E.holes}):E; } }
     for(let r=0;r<H;r++) out.push(r===0?info:null); }
   return out; }
 /* The leaves' check, as draw writes and reads it (TVF §2.9): per channel the sums of the
