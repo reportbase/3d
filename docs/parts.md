@@ -24,7 +24,8 @@ Moved here from `CLAUDE.md` (12 Nov 2026), unchanged: the dated notes of what wa
   leaves from them, `tvfLeavesOf`, for what goes by leaves. A shape pushed in draw is saved by its corners and the leaves that
   moved, `#meta push`, and `#meta holepush` for its holes (26 Dec 2026): `pushedRing` gives it as draw shows it, the outline and each hole with its
   push, and the corners that were not pushed still corners. An open line pushed there has its push too, and is still
-  a line of no width here. The studio still writes both, which draw still opens. An SVG's scripts, handlers and HTML are taken out before it is
+  a line of no width here. Words are saved with each letter said once
+  and then where it stands (27 Dec 2026, TVF §2.16): both readers begin with `tvfWhole`, which writes every copy out as a shape of its own. The studio still writes both, which draw still opens. An SVG's scripts, handlers and HTML are taken out before it is
   put in the page to be measured: `svgInert`, copied with draw's importer and used in `svgRings` too. So is `expandUseReferences`: a shape an SVG uses
   again, `<use>`, is a shape wherever it is drawn. All 25 Dec 2026.)
   An outline point `[h, r, 1]` is
