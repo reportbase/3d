@@ -386,6 +386,12 @@ try {
     const bare = d.text.replace(/^TVF \d+ /mg, 'TVF 0 ').replace(/#meta leafsum:.*\n/g, '').replace(/^-?\d+ -?[\d.].*\n?/mg, '');
     const alone = await ev(t => { __studio.useCurveText(t, 'extrude', 'alone.tvf'); return __studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions.map(g => [g.outer.x.length, g.holes.length]); }, bare);
     if (JSON.stringify(alone) !== '[[4,1],[4,1]]') throw new Error('the drawing did not come in from a .tvf with no leaves: ' + JSON.stringify(alone));
+    // and as draw saves words since 27 Dec 2026, each letter said once and then where it stands (TVF §2.16): an L, a square with a hole, and the L again
+    const words = await ev(t => { __studio.useCurveText(t, 'extrude', 'words.tvf'); const at = v => +Math.min(...v).toFixed(2) + ' to ' + +Math.max(...v).toFixed(2), say = R => R.x.length + ' corners, ' + at(R.x);
+      const came = __studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions.map(g => [g.outer.x.length, g.holes.length].join()).join(' '); return came + ' | ' + __studio.regionsFromText(t).map(g => [g.outer, ...g.holes].map(say).join(' hole ')).join(' | '); },
+      'TVF 0 1 2\n#meta original:1\n#meta exact:polygon\n#meta corners:0 0 400 0 400 80 90 80 90 716 0 716\n\nTVF 0 1 2\n#meta original:2\n#meta exact:polygon\n#meta corners:0 0 100 0 100 100 0 100\n#meta holes:30 30 70 30 70 70 30 70\n\n'
+      + 'TVF 0 1 2\n#meta fill:#333333\n#meta group:1 = LoL\n#meta copies:10 20 0.1: 1 0, 2 500, 1 700\n');
+    if (words !== '6,0 4,1 6,0 | 6 corners, 10 to 50 | 4 corners, 60 to 70 hole 4 corners, 63 to 67 | 6 corners, 80 to 120') throw new Error('letters said once came in as ' + words);
     // a corner dragged moves it; sculpting is not offered
     const before = await ev(() => JSON.stringify(__studio.S.parts.find(q => q.id === __studio.S.sel).extrude.regions[0].outer.x));
     const el = await page.$('#section .cpt[data-x="0.0.1"]'); await el.scrollIntoViewIfNeeded(); const b = await el.boundingBox();
